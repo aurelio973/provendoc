@@ -42,7 +42,7 @@ Two notes before the entries:
   `parse_error` 并返回空列表（由调用方决定是否重问）。
 - `coverage` 暴露「选中 / 全量」字符比——模型要全部也是合法结果，
   不隐藏。SDK 入口：`provendoc.sdk.retrieval.indexed_retrieval(data, question)`。
-- 实测（2026-12 内部 A/B）：超大文档问题集上 4/4 对，全文件直传
+- 初步实测（2026-12，小样本）：超大文档问题集上 4/4 对，全文件直传
   0/4，上下文约为全量的 29%。
 - 配套：`export` 的 content index 合成（任意文档可生成）、
   size-bounded markdown 分段；测试 `tests/retrieval/test_block_request.py`。
