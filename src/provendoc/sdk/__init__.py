@@ -6,6 +6,10 @@ Public API:
     Export functions (optional, in sdk/export.py):
     export_markdown, export_json, export_raw_document
 
+    Retrieval helper (optional, in sdk/retrieval.py):
+    indexed_retrieval — two-round, vector-free block-request protocol
+    (LLM-as-retriever)
+
 Usage:
     from provendoc.sdk import Provendoc
 
@@ -18,8 +22,13 @@ Usage:
     # Optional: export results to disk (never automatic)
     from provendoc.sdk.export import export_markdown
     export_markdown(result, "output.md")
+
+    # Optional: two-round block-request retrieval (vector-free)
+    from provendoc.sdk.retrieval import indexed_retrieval
+    session = indexed_retrieval(result, "question?")
 """
 
 from provendoc.sdk.client import Provendoc
+from provendoc.sdk.retrieval import indexed_retrieval
 
-__all__ = ["Provendoc"]
+__all__ = ["Provendoc", "indexed_retrieval"]

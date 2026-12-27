@@ -7,7 +7,7 @@ try:
     from odf.opendocument import load as _odf_load
     from odf.table import CoveredTableCell, NamedRange, Table, TableCell, TableRow
     from odf.teletype import extractText as extractString
-except ImportError:  # pragma: no cover - 依赖未安装时的降级
+except ImportError:  # pragma: no cover - degradation when the dependency is not installed
     _odf_load = None
     _Spreadsheet = None
     _TABLENS = None
@@ -88,7 +88,7 @@ class OdfBackend(BackendGuardMixin):
     def load(self, file_path) -> Dict[str, Any]:
         """Read .ods into a legacy_sheets wrapping dict; raises ImportError when odfpy is missing."""
         if _odf_load is None:
-            raise ImportError("未安装odfpy，请先pip install odfpy")
+            raise ImportError("odfpy is not installed; please run pip install odfpy first")
         self._reset_guards()
 
         doc = _odf_load(file_path)
@@ -99,7 +99,7 @@ class OdfBackend(BackendGuardMixin):
         # is untrustworthy — enumerate Spreadsheet elements recursively from the body.
         spreadsheet = self._spreadsheet_element(doc)
         if spreadsheet is None:
-            raise ValueError("ODF body 不含 office:spreadsheet 元素")
+            raise ValueError("ODF body contains no office:spreadsheet element")
         tables = list(spreadsheet.getElementsByType(Table))
         defined_names = self._defined_names(spreadsheet)
         limits = self.limits

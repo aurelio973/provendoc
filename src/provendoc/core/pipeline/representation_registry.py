@@ -95,15 +95,17 @@ REPRESENTATION_SPECS = {
         f"{_NARRATIVE}.pdf_narrative_representation",
         "PdfNarrativeRepresentation",
         accepts_strategy=True,
-        note="惰性别名模块（PDFRepresentationRuntime 的公共名），"
-        "pymupdf 缺失时 import 失败 → 调用方跳过/上抛",
+        note="lazy alias module (the public name of "
+        "PDFRepresentationRuntime); a missing pymupdf fails the "
+        "import -> caller skips/propagates",
     ),
     ".docx": RepresentationSpec(
         f"{_NARRATIVE}.docx_narrative_representation",
         "DocxNarrativeRepresentation",
         accepts_strategy=True,
-        note="docx 容器感知表示；旧 universal 裸构造（不传 strategy）"
-        "属漂移，本注册表按能力即传递统一（prereg B2）",
+        note="docx container-aware representation; the legacy "
+        "universal bare construction (no strategy) was drift; this "
+        "registry unifies it under capability-based passing",
     ),
     # Word-family macro/template variants: the same
     # WordprocessingML schema as .docx — same chain, same
@@ -145,7 +147,8 @@ REPRESENTATION_SPECS = {
     ".rst": RepresentationSpec(
         *_TXT,
         accepts_strategy=True,
-        note="reStructuredText 无容器语义，复用 Txt 叙事表示",
+        note="reStructuredText has no container semantics; reuses "
+        "the Txt narrative representation",
     ),
     ".pptx": RepresentationSpec(
         f"{_NARRATIVE}.pptx_narrative_representation",
@@ -338,7 +341,8 @@ REPRESENTATION_SPECS = {
 CODE_FAMILY_SPEC = RepresentationSpec(
     "provendoc.core.representations.code",
     "CodeRepresentation",
-    note="code 域统一表示；后缀名单惰性取自 language_map.CODE_SUFFIXES",
+    note="unified code-domain representation; the suffix list is "
+    "lazily taken from language_map.CODE_SUFFIXES",
 )
 
 

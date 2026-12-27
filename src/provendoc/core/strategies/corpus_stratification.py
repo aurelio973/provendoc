@@ -57,10 +57,10 @@ class CorpusTier(str, Enum):
 
 
 _TIER_LABELS = {
-    CorpusTier.NORMAL_NARRATIVE: "正常叙事",
-    CorpusTier.ROBUSTNESS: "鲁棒性",
-    CorpusTier.STRESS: "压力测试",
-    CorpusTier.MINIMAL: "极小文档",
+    CorpusTier.NORMAL_NARRATIVE: "normal narrative",
+    CorpusTier.ROBUSTNESS: "robustness",
+    CorpusTier.STRESS: "stress test",
+    CorpusTier.MINIMAL: "minimal document",
 }
 
 _TIER_COLORS = {

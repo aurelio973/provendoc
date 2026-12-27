@@ -1,7 +1,7 @@
 """Scenario invariants (RSE, gatekeeping-class — a violation means unqualified).
 
-Implements scenario_framework_prereg_v1 §3.2 (landed ahead of the
-freeze). Each invariant set is named by
+Implements scenario_framework_prereg_v1 §3.2 (landed ahead of freeze
+per the 2026-10-14 user directive). Each invariant set is named by
 the matching ``ScenarioFramework.rse_profile`` (see
 ``core/scenario/frameworks.py``); unknown profile names yield a
 ``not_applicable`` result — the fallback is never penalized

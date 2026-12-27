@@ -59,37 +59,37 @@ def generate_run_report(run_dir: Path, summary, elapsed_total: float) -> Path:
     cfg = summary.config
 
     # ── 1. Run metadata ────────────────────────────────────
-    lines.append("# Provendoc Run 报告")
+    lines.append("# Provendoc Run Report")
     lines.append("")
     lines.append(f"- **Run ID**: `{summary.run_id}`")
-    lines.append(f"- **时间**: {summary.timestamp}")
-    lines.append(f"- **模式**: {cfg.runtime_mode.upper()}")
-    lines.append(f"- **策略**: {cfg.policy_name}")
-    lines.append(f"- **数据集**: `{cfg.dataset_dir}`")
+    lines.append(f"- **Time**: {summary.timestamp}")
+    lines.append(f"- **Mode**: {cfg.runtime_mode.upper()}")
+    lines.append(f"- **Policy**: {cfg.policy_name}")
+    lines.append(f"- **Dataset**: `{cfg.dataset_dir}`")
     if getattr(cfg, "description", ""):
-        lines.append(f"- **描述**: {cfg.description}")
-    lines.append(f"- **耗时**: {elapsed_total:.1f}s")
+        lines.append(f"- **Description**: {cfg.description}")
+    lines.append(f"- **Elapsed**: {elapsed_total:.1f}s")
     lines.append("")
 
     # ── 2. Overview stats ──────────────────────────────────
     s = summary
-    lines.append("## 总览")
+    lines.append("## Overview")
     lines.append("")
-    lines.append("| 指标 | 值 |")
+    lines.append("| Metric | Value |")
     lines.append("| --- | --- |")
-    lines.append(f"| 文件总数 | {s.total_files} |")
-    lines.append(f"| 成功 | {s.success_files} ({_pct(s.success_files, s.total_files)}) |")
-    lines.append(f"| 失败 | {s.failed_files} ({_pct(s.failed_files, s.total_files)}) |")
+    lines.append(f"| Total files | {s.total_files} |")
+    lines.append(f"| Success | {s.success_files} ({_pct(s.success_files, s.total_files)}) |")
+    lines.append(f"| Failed | {s.failed_files} ({_pct(s.failed_files, s.total_files)}) |")
     if s.avg_quality_overall:
-        lines.append(f"| 平均质量分 | {s.avg_quality_overall:.3f} |")
+        lines.append(f"| Avg quality score | {s.avg_quality_overall:.3f} |")
     if s.avg_quality_confidence:
-        lines.append(f"| 平均置信度 | {s.avg_quality_confidence:.3f} |")
+        lines.append(f"| Avg confidence | {s.avg_quality_confidence:.3f} |")
     filt = s.quality_filtered or {}
     filt_overall = filt.get("overall")
     if filt_overall is not None:
         lines.append(
-            f"| Filtered 质量分（仅 meaningful） | {filt_overall:.3f}"
-            f"（{filt.get('meaningful_count', 0)} meaningful） |"
+            f"| Filtered quality score (meaningful only) | {filt_overall:.3f}"
+            f" ({filt.get('meaningful_count', 0)} meaningful) |"
         )
     lines.append("")
 
@@ -102,9 +102,9 @@ def generate_run_report(run_dir: Path, summary, elapsed_total: float) -> Path:
         entry["total"] += 1
         entry["success" if f.success else "failed"] += 1
     if domain_stats:
-        lines.append("### 域分布")
+        lines.append("### Domain distribution")
         lines.append("")
-        lines.append("| 域 | 文件数 | 成功 | 失败 | 成功率 |")
+        lines.append("| Domain | Files | Success | Failed | Success rate |")
         lines.append("| --- | --- | --- | --- | --- |")
         for domain in sorted(
             domain_stats,
@@ -120,9 +120,9 @@ def generate_run_report(run_dir: Path, summary, elapsed_total: float) -> Path:
     tier_snapshot = s.corpus_tier_snapshot or {}
     tiers = tier_snapshot.get("tiers") or {}
     if tiers:
-        lines.append("### 语料分层")
+        lines.append("### Corpus stratification")
         lines.append("")
-        lines.append("| tier | 数量 | 占比 |")
+        lines.append("| Tier | Count | Share |")
         lines.append("| --- | --- | --- |")
         for tier, info in sorted(
             tiers.items(), key=lambda kv: -kv[1].get("count", 0),
@@ -135,19 +135,19 @@ def generate_run_report(run_dir: Path, summary, elapsed_total: float) -> Path:
     # ── 4. Archive expansion (collection-stage facts) ──────
     ae = s.archive_expansion or {}
     archives = ae.get("archives") or []
-    lines.append("## Archive 展开（采集期）")
+    lines.append("## Archive expansion (collection stage)")
     lines.append("")
     if not archives:
-        lines.append("本次运行没有压缩包输入。")
+        lines.append("No archive inputs in this run.")
         lines.append("")
     else:
         lines.append(
-            f"共 {len(archives)} 个压缩包 → 提取 "
-            f"{ae.get('extracted_members', 0)} 个成员文件流入各域解析"
-            f"（深度停止 {ae.get('depth_stops', 0)} 次）。"
+            f"{len(archives)} archives → extracted "
+            f"{ae.get('extracted_members', 0)} member files into the domain "
+            f"parsers ({ae.get('depth_stops', 0)} depth stops)."
         )
         lines.append("")
-        lines.append("| 压缩包 | 格式 | 成员 | 提取 | 跳过(不支持/超限/不安全/重复) | 备注 |")
+        lines.append("| Archive | Format | Members | Extracted | Skipped (unsupported/oversize/unsafe/duplicate) | Notes |")
         lines.append("| --- | --- | --- | --- | --- | --- |")
         for a in archives:
             skipped = a.get("skipped") or {}
@@ -187,7 +187,7 @@ def generate_run_report(run_dir: Path, summary, elapsed_total: float) -> Path:
                         bucket["domains"].get(f.domain, 0) + 1
                     )
                     break
-        lines.append("### 成员解析结果（合并输出）")
+        lines.append("### Member parse results (merged output)")
         lines.append("")
         for name, bucket in per_archive.items():
             parsed = bucket["ok"] + bucket["failed"]
@@ -195,8 +195,8 @@ def generate_run_report(run_dir: Path, summary, elapsed_total: float) -> Path:
                 f"{d} {c}" for d, c in sorted(bucket["domains"].items())
             ) or "—"
             lines.append(
-                f"- **`{_esc(name)}`**：{parsed} 个成员已解析 — "
-                f"✅ {bucket['ok']} / ❌ {bucket['failed']}（{domain_cell}）"
+                f"- **`{_esc(name)}`**: {parsed} members parsed — "
+                f"✅ {bucket['ok']} / ❌ {bucket['failed']} ({domain_cell})"
             )
             for rel, err in bucket["errors"]:
                 lines.append(f"  - `{_esc(rel)}`: {_esc(err)}")
@@ -204,22 +204,22 @@ def generate_run_report(run_dir: Path, summary, elapsed_total: float) -> Path:
 
     # ── 5. Failed files + failure modes ────────────────────
     failed_files = [f for f in s.files if not f.success]
-    lines.append("## 失败与告警")
+    lines.append("## Failures & warnings")
     lines.append("")
     if failed_files:
         shown = failed_files[:_FAILED_FILES_LIMIT]
-        lines.append(f"失败文件 {len(failed_files)} 个（显示前 {len(shown)}）：")
+        lines.append(f"{len(failed_files)} failed files (showing first {len(shown)}):")
         lines.append("")
-        lines.append("| 文件 | 错误 |")
+        lines.append("| File | Error |")
         lines.append("| --- | --- |")
         for f in shown:
             lines.append(f"| `{_esc(f.relative_path)}` | {_esc(f.error)} |")
         if len(failed_files) > len(shown):
             lines.append("")
-            lines.append(f"… 其余 {len(failed_files) - len(shown)} 个略。")
+            lines.append(f"… {len(failed_files) - len(shown)} more omitted.")
         lines.append("")
     else:
-        lines.append("全部文件解析成功，无失败项。")
+        lines.append("All files parsed successfully; no failures.")
         lines.append("")
 
     mode_dist: Dict[str, Dict[str, int]] = {}
@@ -232,9 +232,9 @@ def generate_run_report(run_dir: Path, summary, elapsed_total: float) -> Path:
                 entry["files"] += 1
                 seen.add(mode)
     if mode_dist:
-        lines.append("### Failure Modes 分布")
+        lines.append("### Failure-mode distribution")
         lines.append("")
-        lines.append("| 模式 | 受影响文件 | 总次数 |")
+        lines.append("| Mode | Files affected | Total occurrences |")
         lines.append("| --- | --- | --- |")
         ranked = sorted(mode_dist.items(), key=lambda kv: -kv[1]["files"])
         for mode, entry in ranked[:_FAILURE_MODES_LIMIT]:
@@ -242,16 +242,16 @@ def generate_run_report(run_dir: Path, summary, elapsed_total: float) -> Path:
         if len(ranked) > _FAILURE_MODES_LIMIT:
             lines.append("")
             lines.append(
-                f"… 其余 {len(ranked) - _FAILURE_MODES_LIMIT} 种模式略。"
+                f"… {len(ranked) - _FAILURE_MODES_LIMIT} more modes omitted."
             )
         lines.append("")
 
     # ── 6. Quality aggregation + optimization advice ───────
     dims = s.quality_filtered_dimensions or {}
     if dims:
-        lines.append("## 质量维度聚合（filtered 口径）")
+        lines.append("## Quality dimension aggregation (filtered)")
         lines.append("")
-        lines.append("| 维度 | 均值 |")
+        lines.append("| Dimension | Mean |")
         lines.append("| --- | --- |")
         for dim, val in sorted(dims.items()):
             lines.append(f"| {_esc(dim)} | {val:.3f} |")
@@ -260,39 +260,39 @@ def generate_run_report(run_dir: Path, summary, elapsed_total: float) -> Path:
     opt = s.optimization_summary or {}
     rec = opt.get("global_recommendation") or {}
     if rec:
-        lines.append("## 优化建议（advisory，run 间采纳）")
+        lines.append("## Optimization advice (advisory, adopted between runs)")
         lines.append("")
         lines.append(
             f"- boundary_mode: **{rec.get('boundary_mode') or 'n/a'}**"
-            f"（票数 {rec.get('boundary_votes') or {}}）"
+            f" (votes {rec.get('boundary_votes') or {}})"
         )
         lines.append(f"- scale_median: **{rec.get('scale_median') or 'n/a'}**")
         per_cat = opt.get("per_category") or {}
         if per_cat:
             lines.append(
-                f"- 覆盖 {len(per_cat)} 个类目"
-                f"（抽样 {opt.get('sampled_files', 0)} 个文件）"
+                f"- covers {len(per_cat)} categories"
+                f" (sampled {opt.get('sampled_files', 0)} files)"
             )
         if opt.get("errors"):
-            lines.append(f"- ⚠️ {len(opt['errors'])} 个文件搜索失败")
+            lines.append(f"- ⚠️ {len(opt['errors'])} files failed the search")
         lines.append("")
 
     # ── 7. Artifact index ──────────────────────────────────
-    lines.append("## 产物索引")
+    lines.append("## Artifact index")
     lines.append("")
-    lines.append(f"run 目录：`{Path(run_dir).resolve()}`")
+    lines.append(f"Run directory: `{Path(run_dir).resolve()}`")
     lines.append("")
-    lines.append("| 产物 | 路径 |")
+    lines.append("| Artifact | Path |")
     lines.append("| --- | --- |")
-    lines.append("| 交互观测台（主入口） | `reports/index.html` |")
-    lines.append("| 聚合摘要 | `summary.json` |")
-    lines.append("| 解析快照（raw + DQR） | `raw/` |")
-    lines.append("| 结构化输出（三粒度） | `representation/` |")
-    lines.append("| 呈现层 markdown | `markdown/` |")
-    lines.append("| 统一评价（质量评估 + failure modes） | `evaluation/` |")
-    lines.append("| 策略搜索结论 | `optimization/optimization_summary.json` |")
-    lines.append("| RuntimeProfiler 聚合 | `optimization/profile_summary.json` |")
-    lines.append("| Run 级 trace（debug 开启时） | `debug/run_trace.json` |")
+    lines.append("| Interactive observatory (main entry) | `reports/index.html` |")
+    lines.append("| Aggregated summary | `summary.json` |")
+    lines.append("| Parse snapshot (raw + DQR) | `raw/` |")
+    lines.append("| Structured output (three granularities) | `representation/` |")
+    lines.append("| Presentation-layer markdown | `markdown/` |")
+    lines.append("| Unified evaluation (quality + failure modes) | `evaluation/` |")
+    lines.append("| Strategy-search conclusion | `optimization/optimization_summary.json` |")
+    lines.append("| RuntimeProfiler aggregation | `optimization/profile_summary.json` |")
+    lines.append("| Run-level trace (when debug enabled) | `debug/run_trace.json` |")
     lines.append("")
 
     report_path = Path(run_dir) / "reports" / "run_report.md"

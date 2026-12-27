@@ -8,7 +8,7 @@ injection unified at universal_parser (this module never imports
 parsers); D-D extractor version coexists (``scenario_resolver_v2``
 stamped on every decision; old labels never invalidated in place).
 
-v2 (adds email and announcement): email and
+v2 (2026-10-14, user directive — add email and announcement): email and
 announcement join the eligible label set — their marker tables are
 honest-uncalibrated (see domain_signals_v2 note); the resolution
 algorithm itself is UNCHANGED from v1.
@@ -139,7 +139,8 @@ SCENARIO_CLOSE_MARGIN_THRESHOLD = 1
 # landed first, English marker table calibrated two-sided. Algorithm
 # unchanged. Remaining watchlist families (drug_instruction /
 # financial_statement) keep
-# evidence but emit no label (framework prereg §1.4, updated accordingly).
+# evidence but emit no label (framework prereg §1.4, updated per user
+# directive).
 _ELIGIBLE_FAMILIES = frozenset(
     {
         LABEL_ACADEMIC_PAPER,

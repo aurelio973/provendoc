@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use Provendoc in your research, please cite it using this metadata."
+type: software
+title: Provendoc
+authors:
+  - # TODO(author): fill preferred romanized name
+    family-names: "PLACEHOLDER"
+    given-names: "PLACEHOLDER"
+identifiers:
+  # TODO(author): replace with the real DOI after the first Zenodo/GitHub release
+  - type: doi
+    value: "10.0000/PLACEHOLDER"
+repository-code: "https://github.com/PLACEHOLDER/provendoc"  # TODO(author): fill after repo goes public
+abstract: >-
+  Evidence-first document ingestion library: messy real-world files in,
+  retrieval-ready semantic chunks out, with every chunk carrying provenance
+  (source offsets, parser identity, fact codes). Built around a disclosure
+  contract — honest failure, evidence-first reconciliation, register-don't-execute —
+  covering 142 file suffixes across five ingestion domains.
+keywords:
+  - document ingestion
+  - provenance
+  - retrieval-augmented generation
+  - disclosure contract
+  - adversarial testing
+license: MIT

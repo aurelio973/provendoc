@@ -64,9 +64,40 @@ def _split_sentences(text: str) -> List[str]:
     sentences = []
     for s in raw:
         s = s.strip()
-        if s and len(s) > 3:  # 过滤过短的碎片
+        if s and len(s) > 3:  # drop too-short fragments
             sentences.append(s)
     return sentences
+
+def _prose_lines(text: str) -> List[str]:
+    """Drop structural lines before sentence statistics.
+
+    Stats-pool hygiene only — unit text is never touched. Three
+    families are excluded because as one-fragment "sentences" they
+    drag the P75 toward the clamp floor (observed as low as 23 chars
+    on table-heavy docs):
+      - fence blocks (``` / ~~~ toggles; an unclosed fence skips
+        the remainder, conservative);
+      - pipe-table rows (leading and trailing pipe);
+      - heading lines (ATX / welded ^#{1,6}, with or without the
+        space). A bare "# comment" line inside a narrative unit
+        matches too — acceptable: comments are not prose rhythm
+        either.
+    """
+    lines: List[str] = []
+    in_fence = False
+    for ln in text.split("\n"):
+        if _FENCE_LINE_RE.match(ln):
+            in_fence = not in_fence
+            continue
+        if in_fence or _PIPE_ROW_RE.match(ln) or _HEADING_STATS_RE.match(ln):
+            continue
+        lines.append(ln)
+    return lines
+
+
+_FENCE_LINE_RE = re.compile(r"^\s*(```|~~~)")
+_PIPE_ROW_RE = re.compile(r"^\s*\|.*\|\s*$")
+_HEADING_STATS_RE = re.compile(r"^#{1,6}\s*\S")
 
 # ==================================
 # coarse-grained configuration
@@ -164,23 +195,30 @@ class CoarseGrainedConfig:
 
 @dataclass
 class FineGrainedConfig:
-    """Fine-grained split configuration (chunk_size budget trigger).
+    """Fine-grained split configuration (sentence-window child arm).
 
-    Fine is budget-triggered on top of base (paragraphs); overlap
-    follows a "repeat the previous sentence" four-tier fallback
-    ladder. All constants are rough estimates, not calibrated for
-    this project.
+    Fine is the parent-child retrieval arm: every prose base unit
+    yields fine children (sentence-window splits for over-budget
+    units, a single whole-text child for in-budget units), so a
+    downstream index can retrieve on fine and resolve context on
+    base without fallback logic. Sentence stats are computed over
+    prose only (structural lines excluded, see _prose_lines);
+    overlap follows a "repeat the previous sentence" four-tier
+    fallback ladder. All constants are rough estimates, not
+    calibrated for this project.
 
     Attributes:
         mode: "adaptive" (default arm: sentence budget × document
-            P75 sentence length, clamped to
+            P75 prose-sentence length, clamped to
             [clamp_low_ratio ×, clamp_high_ratio ×] anchor) or
             "fixed" (control arm: one uniform anchor for the corpus).
         anchor_chars: global anchor (fixed-arm chunk_size /
             adaptive-arm clamp-band center).
-        sentence_budget: adaptive-arm sentence budget N.
+        sentence_budget: adaptive-arm sentence budget N (children
+            target N sentences of P75 prose length).
         clamp_low_ratio / clamp_high_ratio: clamp band bounds
-            (anchor multiples).
+            (anchor multiples; children stay well below base sizes
+            so the layer is genuinely finer-grained).
         overlap_window_chars / overlap_window_ratio: overlap search
             window W = min(220, ratio × chunk_size).
         overlap_ratio: overlap ratio for the ratio band / raw_chars
@@ -193,9 +231,9 @@ class FineGrainedConfig:
 
     mode: str = "adaptive"
     anchor_chars: int = 512
-    sentence_budget: int = 8
-    clamp_low_ratio: float = 0.6
-    clamp_high_ratio: float = 1.4
+    sentence_budget: int = 3
+    clamp_low_ratio: float = 0.25
+    clamp_high_ratio: float = 0.75
     overlap_window_chars: int = 220
     overlap_window_ratio: float = 0.5
     overlap_ratio: float = 0.18
@@ -673,21 +711,26 @@ class CoarseGrainedSplitter:
 
 
 class FineGrainedSplitter:
-    """Split over-budget base units into sentence-budget blocks.
+    """Split base units into sentence-window fine children.
 
-    Strategy:
+    Strategy (parent-child retrieval arm — every prose base unit
+    yields children):
         1. chunk_size depends on mode: fixed (uniform anchor) or
-           adaptive (sentence budget × document P75 sentence length,
-           clamped; document-level stats are computed in split_all;
-           a standalone split_unit call degrades to the unit's own
-           stats)
-        2. paragraphs within chunk_size produce nothing (same text
-           as base, no information gain)
-        3. sentences accumulate from the block start; cut at the
-           nearest sentence boundary once >= chunk_size
-        4. an over-budget single sentence is never hard-cut — it
-           becomes its own block flagged oversized_sentence
-        5. non-first blocks carry a leading overlap (four-tier
+           adaptive (sentence budget × document P75 prose-sentence
+           length, clamped; document-level stats are computed in
+           split_all; a standalone split_unit call degrades to the
+           unit's own stats)
+        2. heading furniture (outline_only / fallback heading
+           lines) yields no fine child — navigation rides the
+           heading_path metadata of every other child
+        3. in-budget units yield a single whole-text child
+           (index consistency beats text dedup)
+        4. over-budget units: sentences accumulate from the block
+           start; cut at the nearest sentence boundary once
+           >= chunk_size
+        5. an over-budget single sentence is never hard-cut — its
+           whole-text child is flagged oversized_sentence
+        6. non-first blocks carry a leading overlap (four-tier
            fallback ladder, see _overlap_before)
 
     Usage:
@@ -704,17 +747,25 @@ class FineGrainedSplitter:
     # ==================================
 
     def _sentence_stats(self, units: List[RepresentationUnit]) -> Dict[str, Any]:
-        """Compute the sentence-length distribution over all (non-passthrough) units.
+        """Compute the prose-sentence-length distribution.
 
         Pure observable document facts; deterministic per input. P75
         uses the nearest upper neighbor (at least 75% of sentence
-        lengths <= that value).
+        lengths <= that value). Pool hygiene: structural_ast units,
+        outline-only / fallback-heading units (navigation
+        furniture), and structural lines (fences, pipe-table rows,
+        headings — see _prose_lines) are excluded so P75 tracks real
+        prose rhythm instead of table/code/heading fragments.
         """
         lens: List[int] = []
         for u in units:
-            if (u.metadata or {}).get("chunking") == "structural_ast":
+            meta = u.metadata or {}
+            if meta.get("chunking") == "structural_ast":
                 continue
-            lens.extend(len(s) for s in _split_sentences(u.text))
+            if meta.get("outline_only") or meta.get("fallback_heading_line"):
+                continue
+            prose = "\n".join(_prose_lines(u.text))
+            lens.extend(len(s) for s in _split_sentences(prose))
         if not lens:
             return {"count": 0, "p75": 0, "mean": 0.0, "median": 0.0}
         ordered = sorted(lens)
@@ -776,7 +827,8 @@ class FineGrainedSplitter:
 
         Returns:
             Fine-granularity RepresentationUnit list, granularity="fine".
-            Units within the chunk_size budget produce no fine block.
+            Every prose unit yields at least one child (parent-child
+            consistency); heading furniture yields none.
         """
         doc_stats = self._sentence_stats(units)
         fine_units = []
@@ -798,9 +850,11 @@ class FineGrainedSplitter:
                 (standalone-use behavior).
 
         Returns:
-            Fine-granularity RepresentationUnit list. Within-budget
-            paragraphs return an empty list; structural_ast code
-            units pass through whole.
+            Fine-granularity RepresentationUnit list. Every prose
+            unit yields at least one fine child (whole-text child for
+            in-budget units / lone oversized sentences); structural
+            code and math units pass through whole; heading furniture
+            (outline_only / fallback heading lines) yields none.
         """
         if (unit.metadata or {}).get("chunking") in (
             "structural_ast", "display_math"
@@ -815,6 +869,15 @@ class FineGrainedSplitter:
             # same whole-block passthrough.
             return [self._make_fine_passthrough_unit(unit)]
 
+        if (unit.metadata or {}).get("outline_only") or (
+            unit.metadata or {}
+        ).get("fallback_heading_line"):
+            # heading furniture: no prose to index at fine
+            # granularity, and the heading rides every sibling's
+            # heading_path — a fine child would duplicate one line
+            # with zero recall value
+            return []
+
         sentences = _split_sentences(unit.text)
         if not sentences:
             return []
@@ -823,17 +886,29 @@ class FineGrainedSplitter:
             doc_stats = self._sentence_stats([unit])
         chunk_size, size_meta = self._resolve_chunk_size(doc_stats)
 
-        # in-budget paragraphs produce no fine output — the blocks
-        # would duplicate base text with no information gain
+        # in-budget units yield a single whole-text fine child:
+        # parent-child consistency (downstream indexes fine children
+        # and resolves context on base) beats text dedup — a missing
+        # child would force fallback logic in every consumer;
+        # size_meta rides along so "why am I this size" audits stay
+        # complete for every fine child
         if len(unit.text) <= chunk_size:
-            return []
+            return [
+                self._make_fine_passthrough_unit(
+                    unit, reason="in_budget", size_meta=size_meta
+                )
+            ]
 
         groups = self._pack_sentences(sentences, chunk_size)
         if len(groups) <= 1:
             # a single block == the parent's full text (including an
-            # over-budget lone sentence) → same text as base, no
-            # information gain, produce nothing
-            return []
+            # over-budget lone sentence) → whole-text child, flagged
+            # for audit via the passthrough reason
+            return [
+                self._make_fine_passthrough_unit(
+                    unit, reason="single_group", size_meta=size_meta
+                )
+            ]
 
         fine_units = []
         for group_idx, (start_idx, group, oversized) in enumerate(groups):
@@ -966,14 +1041,30 @@ class FineGrainedSplitter:
     @staticmethod
     def _make_fine_passthrough_unit(
         unit: RepresentationUnit,
+        reason: str = "structural_ast",
+        size_meta: Optional[Dict[str, Any]] = None,
     ) -> RepresentationUnit:
-        """Whole-block fine-layer passthrough for structural_ast code units.
+        """Whole-block fine-layer passthrough.
 
         Unlike _make_fine_unit: text verbatim (no sentence
-        re-packing, no overlap padding), unit_type stays CODE, and
-        the source metadata (chunking/language/symbols, ...) travels
-        whole so fine-only consumers see the same code facts.
+        re-packing, no overlap padding), unit_type stays as the
+        parent's, and the source metadata travels whole so
+        fine-only consumers see the same facts. reason records why
+        the block passed through: "structural_ast" (code/math
+        integrity), "in_budget" (parent-child consistency for
+        within-budget prose), "single_group" (lone over-budget
+        sentence / single packed group). size_meta (the chunk-size
+        audit fields) is merged in when the decision path computed
+        one — structural passthroughs never split, so they carry
+        none.
         """
+        metadata = {
+            **(unit.metadata or {}),
+            "granularity": "fine",
+            "fine_passthrough": reason,
+        }
+        if size_meta:
+            metadata.update(size_meta)
         return RepresentationUnit(
             text=unit.text,
             unit_type=unit.unit_type,
@@ -982,11 +1073,7 @@ class FineGrainedSplitter:
             structural_info=unit.structural_info,
             source_context=unit.source_context,
             semantic_primitives=unit.semantic_primitives,
-            metadata={
-                **(unit.metadata or {}),
-                "granularity": "fine",
-                "fine_passthrough": "structural_ast",
-            },
+            metadata=metadata,
         )
 
     def _make_fine_unit(
@@ -1078,7 +1165,7 @@ class MultiGranularityOutput:
         elif granularity == "fine":
             return self.fine
         else:
-            raise ValueError(f"未知粒度: {granularity!r}，应为 'coarse'/'base'/'fine'")
+            raise ValueError(f"unknown granularity: {granularity!r}, expected 'coarse'/'base'/'fine'")
 
     def stats(self) -> Dict[str, Any]:
         """Return three-granularity statistics."""

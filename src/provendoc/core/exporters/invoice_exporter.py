@@ -81,8 +81,8 @@ def _metadata_of(data: Any) -> dict:
     if hasattr(data, "metadata"):
         return data.metadata
     raise TypeError(
-        f"export_invoice 不支持的数据形态: {type(data).__name__}"
-        "（接受 IngestionResult / Document / metadata dict）"
+        f"export_invoice: unsupported data shape: {type(data).__name__}"
+        " (accepts IngestionResult / Document / metadata dict)"
     )
 
 

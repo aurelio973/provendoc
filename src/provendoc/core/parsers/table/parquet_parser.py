@@ -45,7 +45,7 @@ class _ParquetBackend(BackendGuardMixin):
     def load(self, file_path) -> List[Dict[str, Any]]:
         """Stream-read parquet into a single-sheet legacy structure; raises ImportError when pyarrow is missing."""
         if pq is None:
-            raise ImportError("未安装 pyarrow，请先 pip install pyarrow")
+            raise ImportError("pyarrow is not installed; please run pip install pyarrow first")
         self._reset_guards()
         parquet_file = pq.ParquetFile(file_path)
         schema = parquet_file.schema_arrow

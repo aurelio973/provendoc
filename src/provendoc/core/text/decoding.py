@@ -85,6 +85,33 @@ def safe_decode(
     try:
         decode_trace.append(encoding)
         text = raw_bytes.decode(encoding)
+        # Factual misdecode override: BOM-less UTF-16/UTF-32 passes a
+        # strict utf-8 decode (NUL is valid utf-8) while carrying a
+        # pathological NUL density — the same evidence is_binary_suspected
+        # keys on (>1%). Only on that signal does detection run; the
+        # declared encoding keeps precedence everywhere else, and any
+        # failure here keeps the strict result (never worse than before).
+        if text and text.count("\x00") / len(text) > 0.01:
+            detected_encoding, detection_info = _detect_encoding(raw_bytes)
+            if (
+                detected_encoding is not None
+                and detected_encoding.lower() != encoding.lower()
+            ):
+                try:
+                    recovered = raw_bytes.decode(detected_encoding)
+                except (UnicodeDecodeError, LookupError):
+                    recovered = None
+                if recovered is not None:
+                    decode_trace.append(
+                        f"nul_density_override:{detected_encoding}"
+                    )
+                    return DecodeResult(
+                        text=recovered,
+                        encoding_used=detected_encoding,
+                        encoding_detection=detection_info,
+                        decode_trace=decode_trace,
+                        detected_encoding=detected_encoding,
+                    )
         return DecodeResult(
             text=text,
             encoding_used=encoding,

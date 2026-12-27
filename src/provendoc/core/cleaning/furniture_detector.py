@@ -127,9 +127,9 @@ def _page_anchor_indices(
     anchors: Set[int] = set()
     for start, end in blank_regions:
         if start > 0:
-            anchors.add(start - 1)  # 区域前的最后一个非空行（页脚位）
+            anchors.add(start - 1)  # last non-empty line before the region (footer slot)
         if end < n:
-            anchors.add(end)  # 区域后的第一个非空行（页眉位）
+            anchors.add(end)  # first non-empty line after the region (header slot)
     return anchors
 
 
@@ -183,7 +183,7 @@ def detect_page_furniture(
             continue
         occ = len(idxs)
         anchored = sum(1 for i in idxs if i in anchors)
-        anchor_hit = anchored * 3 >= occ * 2  # 页界锚比例 >= 2/3
+        anchor_hit = anchored * 3 >= occ * 2  # page-anchor ratio >= 2/3
         gaps = [b - a for a, b in zip(idxs, idxs[1:])]
         periodic = bool(gaps) and (max(gaps) - min(gaps) <= 2)
         median_gap = sorted(gaps)[len(gaps) // 2] if gaps else 0
@@ -221,15 +221,15 @@ def detect_page_furniture(
         confidence = "high" if (anchor_hit or periodic) else "medium"
         anchor_parts = []
         if anchor_hit:
-            anchor_parts.append(f"页界锚 {anchored}/{occ}")
+            anchor_parts.append(f"page-anchor {anchored}/{occ}")
         if periodic:
-            anchor_parts.append("行距周期成立")
+            anchor_parts.append("periodic gaps")
         if coverage >= _COVERAGE_MIN_RATIO:
-            anchor_parts.append(f"跨幅 {coverage:.2f}")
+            anchor_parts.append(f"span {coverage:.2f}")
         reason = (
-            f"跨页周期家具行：归一行出现 {occ} 次"
-            f"（{'、'.join(anchor_parts) if anchor_parts else 'AGGRESSIVE 档无锚点放宽'}），"
-            f"样例 {norm[:40]!r}"
+            f"cross-page periodic furniture: normalized line occurs {occ} times"
+            f" ({'; '.join(anchor_parts) if anchor_parts else 'AGGRESSIVE relaxed, no anchors'}),"
+            f" sample {norm[:40]!r}"
         )
         for i in idxs:
             decisions.append(CleaningDecision(
@@ -271,11 +271,70 @@ def detect_page_furniture(
             original_text=line,
             decision="removed",
             semantics=BlankLineSemantics.PAGE_FURNITURE,
-            reason="页码独占行：整行仅为页码构型，分页 artifact",
+            reason="bare page-number line: whole line is a page-number shape, pagination artifact",
             confidence="high",
         ))
         claimed.add(i)
         stats["page_number_lines_removed"] += 1
+
+    # ---- D2b incrementing page-number sequences ----
+    # Bare digits forming a strictly +1 increasing run with
+    # page-height line gaps are pagination, at every level: list
+    # numbering and poem ordinals repeat per line/paragraph and fail
+    # the gap gate; experiment values fail the increment gate.
+    # Page anchors are the *evidence*, not the membership: the last
+    # page's number line sits at the document's very end (no blank
+    # region after it → no anchor), so runs are built from all bare
+    # digits and accepted when anchored members form a majority.
+    # (Empirical gap: the 2026-12 corpus PDF carries real page
+    # numbers as bare anchored digit lines that D2 conservatively
+    # left at AGGRESSIVE-only — 10 lines in one 27MB paper.)
+    all_bare = sorted(
+        (i, int(lines[i].strip()))
+        for i, line in enumerate(lines)
+        if (
+            i not in claimed
+            and _BARE_PAGE_NUMBER_RE.match(lines[i].strip() or "x")
+        )
+    )
+    runs: List[List[Tuple[int, int]]] = []
+    current: List[Tuple[int, int]] = []
+    for pair in all_bare:
+        if current and pair[1] == current[-1][1] + 1 and pair[0] - current[-1][0] >= _MIN_PERIOD_GAP:
+            current.append(pair)
+        else:
+            if current:
+                runs.append(current)
+            current = [pair]
+    if current:
+        runs.append(current)
+    for run in runs:
+        if len(run) < 3:
+            continue
+        anchored = sum(1 for i, _v in run if i in anchors)
+        # Evidence gate: >=2 anchored members holding at least half
+        # the run (majority not required — first- and last-page
+        # numbers carry no anchor by construction). AGGRESSIVE
+        # relies on the length + increment + gap chain alone.
+        if not aggressive and not (anchored >= 2 and anchored * 2 >= len(run)):
+            continue
+        values = ", ".join(str(v) for _, v in run)
+        for i, _v in run:
+            decisions.append(CleaningDecision(
+                line_range=(i, i + 1),
+                original_text=lines[i],
+                decision="removed",
+                semantics=BlankLineSemantics.PAGE_FURNITURE,
+                reason=(
+                    "incrementing page-number sequence: bare digits form a "
+                    f"strictly +1 run ({values}) with page-height gaps and "
+                    f"{anchored}/{len(run)} page anchors — pagination "
+                    "artifact at every level"
+                ),
+                confidence="high",
+            ))
+            claimed.add(i)
+        stats["page_number_lines_removed"] += len(run)
 
     # ---- D3 TOC dot-leader lines ----
     for i, line in enumerate(lines):
@@ -292,7 +351,7 @@ def detect_page_furniture(
                 original_text=line,
                 decision="removed",
                 semantics=BlankLineSemantics.PAGE_FURNITURE,
-                reason="目录点导行（点导符+尾页码，全语料校准 100% 目录行）；AGGRESSIVE 档删除",
+                reason="TOC dot-leader line (dot leader + trailing page number, 100% TOC lines in corpus calibration); removed at AGGRESSIVE",
                 confidence="high",
             ))
             stats["toc_lines_removed"] += 1
@@ -302,7 +361,7 @@ def detect_page_furniture(
                 original_text=line,
                 decision="preserved",
                 semantics=BlankLineSemantics.PAGE_FURNITURE,
-                reason="目录点导行（点导符+尾页码，全语料校准 100% 目录行）；默认档不删，仅标注",
+                reason="TOC dot-leader line (dot leader + trailing page number, 100% TOC lines in corpus calibration); kept at default levels, annotated only",
                 confidence="high",
             ))
             stats["toc_lines_annotated"] += 1

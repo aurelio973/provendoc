@@ -14,7 +14,7 @@ Design discipline (aligned with invoice_anchors):
   missing is the invoice date" instead of a vague "not
   recognized".
 
-Scope boundary (settled): documents with conditions or
+User boundary (2026-11-02, settled): documents with conditions or
 clauses do not count as invoices; prefer gaps over guesses — when
 uncertain, fall back to generic parsing.
 """

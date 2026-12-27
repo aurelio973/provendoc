@@ -404,10 +404,9 @@ def _apply_value_resolution(
         "count": len(resolutions),
         "entries": resolutions,
         "disclosure": (
-            "raw_value preserved verbatim; parsed_reference from P1 "
+            "raw_value preserved verbatim; parsed_reference from the "
             "variable-reference face; resolved_value/effective_value "
-            "remain unknown (resolver never evaluates - spec batch2 "
-            "section 4 wording)"
+            "remain unknown (the resolver never evaluates)"
         ),
     }
 

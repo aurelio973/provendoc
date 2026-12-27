@@ -27,25 +27,25 @@ Granularity = Literal["coarse", "base", "fine"]
 
 class UnitType(Enum):
     """Semantic unit type."""
-    NARRATIVE = "narrative"  # 叙事文本（段落、文章）
-    CONFIG = "config"  # 配置项（JSON, YAML, TOML）
-    TABLE = "table"  # 表格数据
-    CODE = "code"  # 代码块
-    HEADING = "heading"  # 标题/章节
-    LIST = "list"  # 列表
-    PROCEDURE = "procedure"  # 步骤/流程
-    MIXED = "mixed"  # 混合类型
+    NARRATIVE = "narrative"  # prose (paragraphs, articles)
+    CONFIG = "config"  # config entries (JSON, YAML, TOML)
+    TABLE = "table"  # table data
+    CODE = "code"  # code block
+    HEADING = "heading"  # title / section
+    LIST = "list"  # list
+    PROCEDURE = "procedure"  # steps / flow
+    MIXED = "mixed"  # mixed
 
 
 class SemanticRole(Enum):
     """Semantic role."""
-    DEFINITION = "definition"  # 定义/概念
-    EXAMPLE = "example"  # 示例
-    EXPLANATION = "explanation"  # 解释
-    PROCEDURE_STEP = "procedure_step"  # 步骤
-    REFERENCE = "reference"  # 引用/交叉引用
-    SUMMARY = "summary"  # 总结
-    TRANSITION = "transition"  # 过渡
+    DEFINITION = "definition"
+    EXAMPLE = "example"
+    EXPLANATION = "explanation"
+    PROCEDURE_STEP = "procedure_step"
+    REFERENCE = "reference"
+    SUMMARY = "summary"
+    TRANSITION = "transition"
     UNKNOWN = "unknown"
 
 
@@ -53,8 +53,8 @@ class SemanticRole(Enum):
 class DiscourseSignal:
     """Lightweight discourse signal."""
     signal_type: str  # "explanation_marker", "transition", "continuation", etc.
-    text: str  # 信号文本
-    position: int  # 在 text 中的位置
+    text: str  # signal text
+    position: int  # position within text
     confidence: float = 0.8
 
 
@@ -75,39 +75,43 @@ class SemanticPrimitives:
     """
 
     identity: str = ""
-    """唯一单元标识符（UUID 或 deterministic hash）。"""
+    """Unique unit identifier (UUID or deterministic hash)."""
 
     hierarchy_path: List[str] = field(default_factory=list)
-    """标题路径 [h1, h2, h3]，表示该单元在文档层级中的位置。
-    空列表表示无层级上下文。"""
+    """Heading path [h1, h2, h3] locating the unit in the document
+    hierarchy. Empty list means no hierarchy context."""
 
     locality_scope: str = "unknown"
-    """局部性范围: "section", "paragraph", "sentence", "block", "document", "unknown"。
-    表示该单元的语义局部性边界。同一 locality_scope 的单元不应被切分到不同 chunk。"""
+    """Locality scope: "section", "paragraph", "sentence", "block",
+    "document", "unknown". Semantic locality boundary of the unit;
+    units sharing a locality_scope must not land in different
+    chunks."""
 
     semantic_role: str = "unknown"
-    """语义角色: "definition", "example", "explanation", "procedure_step",
-    "reference", "summary", "transition", "heading", "body", "unknown"。
-    使用字符串而非 Enum，便于扩展和序列化。"""
+    """Semantic role: "definition", "example", "explanation",
+    "procedure_step", "reference", "summary", "transition",
+    "heading", "body", "unknown". String instead of Enum for easy
+    extension and serialization."""
 
     integrity_guarantees: List[str] = field(default_factory=list)
-    """该单元承诺的不变量列表。
-    例如: ["hierarchy_continuity", "structural_block_complete"]
-    用于运行时验证和质量评估。"""
+    """Invariants this unit promises, e.g.
+    ["hierarchy_continuity", "structural_block_complete"]. Used by
+    runtime verification and quality evaluation."""
 
     confidence: float = 1.0
-    """分类/提取置信度 [0.0, 1.0]。"""
+    """Classification/extraction confidence [0.0, 1.0]."""
 
     # === semantic dependencies (core) ===
     dependencies: List[str] = field(default_factory=list)
-    """该单元依赖的其他单元 identity 列表。
-    例如：["def-001"] 表示此单元（如示例）依赖于定义单元 def-001。
-    Chunking 时必须确保依赖单元在同一或相邻 chunk 中。"""
+    """Identities of units this unit depends on. E.g. ["def-001"]
+    means this unit (say an example) depends on the definition
+    def-001. Chunking must keep dependent units in the same or
+    adjacent chunks."""
 
     discourse_cues: List[str] = field(default_factory=list)
-    """检测到的 discourse cue 类型列表。
-    例如：["for_example", "therefore", "definition"]
-    用于 lightweight structural semantics 分析。"""
+    """Detected discourse cue types, e.g.
+    ["for_example", "therefore", "definition"]. Used by lightweight
+    structural-semantics analysis."""
 
     def __post_init__(self):
         """Hard cross-domain constraints:
@@ -157,11 +161,11 @@ class SemanticPrimitives:
 @dataclass
 class StructuralInfo:
     """Structural information."""
-    heading_level: int = 0  # 0 = 无 heading
+    heading_level: int = 0  # 0 = no heading
     heading_path: List[str] = field(default_factory=list)
     parent_section: Optional[str] = None
     page_number: Optional[int] = None
-    position_in_parent: Optional[int] = None  # 在父 section 中的顺序
+    position_in_parent: Optional[int] = None  # order within the parent section
 
 
 @dataclass
@@ -213,22 +217,22 @@ class RepresentationUnit:
     # structural fields (legacy; migrating into semantic_primitives)
     # ======================================
     heading_path: List[str] = field(default_factory=list)
-    heading: str = ""  # 当前 heading 文本
+    heading: str = ""  # current heading text
     structural_info: StructuralInfo = field(default_factory=StructuralInfo)
 
     # ======================================
     # sequence / composition info (formerly metadata keys)
     # ======================================
-    sequence_index: int = 0  # 原 chunk_index，在序列中的索引
-    component_types: List[str] = field(default_factory=list)  # 原 unit_types，合并后的类型列表
-    component_count: int = 1  # 原 unit_count，合并前的单元数
-    merged_orphan: bool = False  # 是否由 orphan 合并产生
+    sequence_index: int = 0  # index in the output sequence
+    component_types: List[str] = field(default_factory=list)  # merged unit types
+    component_count: int = 1  # unit count before the merge
+    merged_orphan: bool = False  # produced by an orphan merge
 
     # ======================================
     # context propagation
     # ======================================
-    context_from_previous: str = ""  # 前一段落最后一句
-    overlap_context: str = ""  # overlap 文本
+    context_from_previous: str = ""  # last sentence of the previous paragraph
+    overlap_context: str = ""  # overlap text
 
     # ======================================
     # inline semantics
@@ -238,8 +242,8 @@ class RepresentationUnit:
     # ======================================
     # quality / marker fields
     # ======================================
-    duplicate_flag: bool = False  # 重复标记
-    references: List[str] = field(default_factory=list)  # 交叉引用列表
+    duplicate_flag: bool = False  # duplicate marker
+    references: List[str] = field(default_factory=list)  # cross references
 
     # ======================================
     # source fields
@@ -250,29 +254,32 @@ class RepresentationUnit:
     # metadata (extensions + backward-compatibility facade)
     # ======================================
     metadata: Dict[str, Any] = field(default_factory=dict)
-    """扩展元数据字典。
+    """Extension metadata dict.
 
-    旧代码通过 chunk.metadata["block_type"] 访问的信息，
-    新代码应直接使用 typed 字段：unit.unit_type.value。
-    metadata 仍保留用于第三方扩展和未标准化的字段。
+    Information legacy code reads via chunk.metadata["block_type"]
+    should now come from typed fields (unit.unit_type.value).
+    metadata remains for third-party extensions and fields not yet
+    standardized.
     """
 
     # ======================================
     # granularity (three parallel tiers)
     # ======================================
     granularity: Granularity = "base"
-    """粒度层级:
-        - "coarse": 粗粒度，跨标题合并的 section 级别块
-        - "base":   基础粒度，现有 discourse unit 级别（默认）
-        - "fine":   细粒度，超 chunk_size 预算的段落内句界切块
-    三层并列存储，检索时按需选择粒度层。
+    """Granularity tier:
+        - "coarse": section-level blocks merged across headings
+        - "base":   discourse-unit level (default)
+        - "fine":   in-paragraph sentence-boundary blocks used when
+                   the chunk-size budget is exceeded
+    All three tiers are stored side by side; retrieval picks the
+    tier on demand.
     """
 
     # ======================================
     # quality fields (filled by quality evaluation)
     # ======================================
     quality_score: Optional[float] = None
-    failure_modes: List[str] = field(default_factory=list)  # 检测到的 failure mode
+    failure_modes: List[str] = field(default_factory=list)  # detected failure modes
 
     def __post_init__(self):
         """Validate and keep semantic_primitives in sync with the legacy
@@ -293,7 +300,7 @@ class RepresentationUnit:
             try:
                 self.semantic_role = SemanticRole(self.semantic_primitives.semantic_role)
             except ValueError:
-                pass  # 保持 UNKNOWN
+                pass  # keep UNKNOWN
 
         # sync structural_info.heading_path
         if self.heading_path and not self.structural_info.heading_path:
@@ -319,8 +326,8 @@ class RepresentationUnit:
             )
 
     def _default_integrity_guarantees(self) -> List[str]:
-        """Return the default invariant promise for this unit_type."""
-        guarantees = ["hierarchy_continuity"]  # 所有类型默认保持层级
+        """Default invariant promises for this unit_type."""
+        guarantees = ["hierarchy_continuity"]  # every type keeps hierarchy
         if self.unit_type == UnitType.CODE:
             guarantees.append("structural_block_complete")
         elif self.unit_type == UnitType.TABLE:

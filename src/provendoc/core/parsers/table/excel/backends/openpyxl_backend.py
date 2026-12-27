@@ -57,8 +57,8 @@ class OpenpyxlBackend:
     def load(self, file_path):
         """Read the workbook into sheet facts and relation facts; raises ImportError when openpyxl is missing."""
         if load_workbook is None:
-            raise ImportError("未安装openpyxl，请先pip install openpyxl")
-        # Guard facts reset on every independent load (backend instances may be reused).
+            raise ImportError("openpyxl is not installed; please run pip install openpyxl first")
+        # Reset guard facts on every independent load (backend instances may be reused).
         self.guard_reasons = []
         self.guard_facts = []
         workbook = load_workbook(file_path, data_only=False, read_only=False)

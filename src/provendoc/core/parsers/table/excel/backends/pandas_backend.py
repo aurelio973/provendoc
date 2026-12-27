@@ -29,10 +29,10 @@ class PandasBackend(BackendGuardMixin):
     def load(self, file_path) -> List[Dict[str, Any]]:
         """Read all sheets of the workbook into a legacy sheet list; raises ImportError when pandas is missing."""
         if pd is None:
-            raise ImportError("未安装pandas，请先pip install pandas")
+            raise ImportError("pandas is not installed; please run pip install pandas first")
         self._reset_guards()
 
-        excel_file = pd.ExcelFile(file_path) # 获取所有sheet信息
+        excel_file = pd.ExcelFile(file_path) # get all sheet info
 
         limits = self.limits
         max_sheets = limits.max_sheets if limits is not None else None

@@ -121,28 +121,31 @@ CONFIG_ENTRY_CONTRACT_VERSION = "config_entry_v1.1"
 # ============================================
 
 SOURCE_PRECISION_LINE_ONLY = "line_only"
-"""派生投影 entry（derived projection）的行号精度。
+"""Line-number precision for derived-projection entries.
 
-TOML 内联容器（`x = {a = 1, b = 2}` / `x = [1, 2]`）在 v1.1 展开:
-    - parent entry = source fact（扫描器直接产出，行号真实）
-    - child entries = derived projection（值取自权威解析结构，
-      行号继承父 entry，`source_precision="line_only"`）
+TOML inline containers (`x = {a = 1, b = 2}` / `x = [1, 2]`) expand:
+    - parent entry = source fact (produced directly by the scanner,
+      line numbers are real)
+    - child entries = derived projections (values taken from the
+      authoritative parse structure, line numbers inherited from the
+      parent entry, `source_precision="line_only"`)
 
-源事实 entry 无 source_precision 字段值（None）——行号与值均直接
-来自源文件扫描。消费方（如 value_fidelity）据此区分事实层级。"""
+Source-fact entries carry no source_precision value (None) — both
+their line numbers and values come straight from scanning the source.
+Consumers (e.g. value_fidelity) use this to separate fact tiers."""
 
 # ============================================
 # duplicate key semantics (declared by the parser)
 # ============================================
 
 DUP_LAST_WINS = "last_wins"
-"""YAML/JSON：同层重复键静默覆盖，后者生效。"""
+"""YAML/JSON: same-level duplicate keys silently overwrite; the last one wins."""
 
 DUP_REJECTED = "rejected"
-"""TOML / strict INI：重复键是解析错误（检测到 = 源文件非法）。"""
+"""TOML / strict INI: duplicate keys are parse errors (detected = invalid source)."""
 
 DUP_OVERRIDE_CHAIN = "override_chain"
-"""INI recovery：出现次序全部保留为有序覆盖链。"""
+"""INI recovery: all occurrences kept as an ordered override chain."""
 
 DUPLICATE_KEY_SEMANTICS = {DUP_LAST_WINS, DUP_REJECTED, DUP_OVERRIDE_CHAIN}
 
@@ -181,49 +184,50 @@ VALUE_TYPE_TIMESTAMP = "timestamp"
 VALUE_TYPE_HEX_INT = "hex_int"
 VALUE_TYPE_OCTAL_INT = "octal_int"
 VALUE_TYPE_BINARY_INT = "binary_int"
-"""config_toml_p0_prereg T1：0b 前缀二进制整数（additive，仅 TOML 通道填充）。"""
+"""0b-prefixed binary integers (additive; only the TOML channel fills this)."""
 VALUE_TYPE_DATE = "date"
 VALUE_TYPE_TIME = "time"
-"""config_toml_p0_prereg T1：TOML 原生 local_date / local_time
-（additive，仅 TOML 通道填充；datetime 用 TIMESTAMP + datetime_kind）。"""
+"""TOML native local_date / local_time (additive; only the TOML channel
+fills this; datetimes use TIMESTAMP + datetime_kind)."""
 VALUE_TYPE_FLOAT_INFINITY = "float_infinity"
 VALUE_TYPE_FLOAT_NEG_INFINITY = "float_neg_infinity"
 VALUE_TYPE_FLOAT_NAN = "float_nan"
 VALUE_TYPE_BLOCKED_TAG = "blocked_tag"
 VALUE_TYPE_CUSTOM_TAG = "custom_tag"
 VALUE_TYPE_ALIAS_BUDGET = "alias_budget_exhausted"
-"""alias 物化预算耗尽的 sentinel entry 类型（config_yaml_p1_prereg P4：
-YAML billion-laughs 向量防护——组合引用可指数级膨胀 entry 数，
-超限子树停止展开、reason 登记、整体 PARTIAL，安全但不完整）。"""
+"""Sentinel entry type for alias-materialization budget exhaustion
+(YAML billion-laughs defense: composed references can expand entry
+counts exponentially; past the limit the subtree stops expanding, a
+reason is recorded, and the result is PARTIAL — safe but incomplete)."""
 
 #: type_source enumeration: where the type fact comes from (decides arbitrability)
 TYPE_SOURCE_TAG = "tag"
-"""YAML node tag（tag:yaml.org,2002:*）——语法层事实，权威。"""
+"""YAML node tag (tag:yaml.org,2002:*) — a syntax-layer fact; authoritative."""
 
 TYPE_SOURCE_IMPLICIT = "implicit"
-"""隐式 resolver 推断（PyYAML 1.1 resolver 实测语义，D1=A+ 保兼容）。"""
+"""Inferred by the implicit resolver (PyYAML 1.1 resolver semantics as observed; kept for compatibility)."""
 
 TYPE_SOURCE_SOURCE = "source"
-"""值由扫描器从源文本直接产出（非构造推断）。"""
+"""Value produced directly from the source text by the scanner (not inferred from construction)."""
 
 # ============================================
 # reference resolution status (five states + N/A)
 # ============================================
 
 REF_RESOLVED = "resolved"
-"""目标在本文件内且引用链无环。"""
+"""Target exists in this file and the reference chain is acyclic."""
 
 REF_UNRESOLVED = "unresolved"
-"""目标在本文件内找不到，且不像环境变量/外部资源。"""
+"""Target not found in this file and not shaped like an env var / external resource."""
 
 REF_CYCLIC = "cyclic"
-"""沿引用链 DFS 回到自身（自引用死循环）。"""
+"""Following the reference chain returns to the entry itself (self-referential loop)."""
 
 REF_EXTERNAL = "external"
-"""显式外部资源（file:/json:/yaml:/http 等）——include 不展开，只标记。"""
+"""Explicit external resource (file:/json:/yaml:/http, ...) — includes are marked, not expanded."""
 
 REF_DYNAMIC = "dynamic"
-"""运行时决定（环境变量、$(command)、条件表达式）——不可静态解析。"""
+"""Decided at runtime (env vars, $(command), conditional expressions) — not statically resolvable."""
 
 REF_NOT_APPLICABLE = "not_applicable"
 
@@ -620,7 +624,7 @@ def detect_references(raw_value: Optional[str]) -> List[Dict[str, Any]]:
             refs.append({
                 "syntax": full,
                 "target": target,
-                "resolution_status": REF_NOT_APPLICABLE,  # 由 resolve_references 填充
+                "resolution_status": REF_NOT_APPLICABLE,  # filled by resolve_references
             })
     return refs
 
@@ -664,11 +668,11 @@ def _classify_target(
         head = rel.partition(".")[0]
         if head == "Values":
             if not rel[len("Values"):].lstrip("."):
-                return REF_DYNAMIC  # 裸 .Values：整个 values 对象引用
-            return None  # .Values.x → 映射 x 文档内寻址（R1）
+                return REF_DYNAMIC  # bare .Values: reference to the whole values object
+            return None  # .Values.x → maps to in-document x
         if head in _HELM_BUILTIN_ROOTS:
-            return REF_DYNAMIC  # 渲染期内置注入对象
-        # Other rare leading-dot shapes → fall through to the existing dotted rule below
+            return REF_DYNAMIC  # render-time injected built-in object
+        # other rare leading-dot forms → fall through to the existing dotted checks
     if base in path_set:
         return None  # in-document target
     # Env-var shape (uppercase/underscore) not found in-document → runtime injection
@@ -1169,7 +1173,7 @@ def fill_child_counts(entries: List[Dict], containers: List[Dict]) -> None:
             parent = parent[:-1]
     for c in containers:
         if c.get("child_count") is None:
-            continue  # 内联未枚举容器，保留 None
+            continue  # inline non-enumerated container, keep None
         c["child_count"] = child_counts.get(c["path_str"], c["child_count"])
         if c["child_count"] == 0:
             if c["container_type"] == "dict":

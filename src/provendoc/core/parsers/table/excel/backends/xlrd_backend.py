@@ -56,7 +56,7 @@ class XlrdBackend(BackendGuardMixin):
     def load(self, file_path) -> Dict[str, Any]:
         """Read .xls into a legacy_sheets wrapping dict; raises ImportError when xlrd is missing."""
         if xlrd is None:
-            raise ImportError("未安装xlrd，请先pip install xlrd")
+            raise ImportError("xlrd is not installed; please run pip install xlrd first")
         self._reset_guards()
 
         workbook = self._open_workbook(file_path)

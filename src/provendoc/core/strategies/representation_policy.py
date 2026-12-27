@@ -155,18 +155,20 @@ class RepresentationPolicy(RepresentationPolicyRuntimeMixin):
     # Legacy field names are kept, but actual storage is delegated
     # to the packaging layer
     paragraph_merge: bool = True
-    """[DEPRECATED] 使用 boundary_preference 替代。"""
+    """[DEPRECATED] Use boundary_preference instead."""
 
     preserve_headings: bool = True
-    """[DEPRECATED] 使用 invariants.hierarchy_continuity 替代。"""
+    """[DEPRECATED] Use invariants.hierarchy_continuity instead."""
 
     collapse_blank_lines: bool = True
-    """[DEPRECATED] 清洗行为由 core/cleaning 的 CleaningLevel 控制
-    （本字段无运行时效果，仅 from_legacy 兼容镜像）。"""
+    """[DEPRECATED] Cleaning behavior is controlled by CleaningLevel
+    in core/cleaning (this field has no runtime effect; it is only a
+    compatibility mirror for from_legacy)."""
 
     long_text_strategy: str = "sliding_window"
-    """[DEPRECATED] 超长文本由 packaging 的 size_soft_limit /
-    size_hard_limit 控制（本字段无运行时效果，仅兼容镜像）。"""
+    """[DEPRECATED] Overlong text is controlled by packaging's
+    size_soft_limit / size_hard_limit (this field has no runtime
+    effect; it is only a compatibility mirror)."""
 
     # ======================================
     # helpers (delegate to packaging)
@@ -215,8 +217,8 @@ class RepresentationPolicy(RepresentationPolicyRuntimeMixin):
 
         if "overlap" in kwargs:
             ov = kwargs["overlap"]
-            policy.packaging.overlap = ov          # 旧字段兼容
-            policy.context_propagation.overlap_size = ov  # 新字段同步
+            policy.packaging.overlap = ov          # legacy field
+            policy.context_propagation.overlap_size = ov  # new field, kept in sync
             if ov > 0:
                 policy.context_propagation.mode = "selective"
             else:

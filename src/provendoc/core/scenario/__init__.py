@@ -43,6 +43,13 @@ from provendoc.core.scenario.frameworks import (
     attach_scenario_chain,
     get_framework,
 )
+from provendoc.core.scenario.government_document_scenario_dqr import (
+    SCENARIO_METADATA_KEY as GOVERNMENT_DOCUMENT_SCENARIO_KEY,
+)
+from provendoc.core.scenario.government_document_scenario_dqr import (
+    attach_government_document_scenario,
+    build_government_document_payload,
+)
 from provendoc.core.scenario.invoice_amount_check import (
     AmountCheck,
     AmountCheckResult,
@@ -142,6 +149,7 @@ __all__ = [
     "EMAIL_SCENARIO_KEY",
     "FieldDecision",
     "FRAMEWORKS",
+    "GOVERNMENT_DOCUMENT_SCENARIO_KEY",
     "InvoiceScenarioResult",
     "LABEL_ACADEMIC_PAPER",
     "LABEL_ANNOUNCEMENT",
@@ -164,11 +172,13 @@ __all__ = [
     "arbitrate_anchors",
     "attach_academic_paper_scenario",
     "attach_email_scenario",
+    "attach_government_document_scenario",
     "attach_invoice_scenario",
     "attach_scenario_chain",
     "attach_tech_standard_scenario",
     "build_academic_paper_payload",
     "build_email_payload",
+    "build_government_document_payload",
     "build_invoice_scenario_payload",
     "build_tech_standard_payload",
     "check_chunk_invariants",

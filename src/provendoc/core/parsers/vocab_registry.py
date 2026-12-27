@@ -54,18 +54,18 @@ EVIDENCE_SOURCES: tuple[str, ...] = (
 
 ERROR_CATEGORIES: frozenset[str] = frozenset(
     {
-        "CONTAINER",  # 容器/包结构层失败（部件缺失、内嵌对象未展开）
-        "ENCODING",  # 字节级解码失败（截断的 UTF-8 序列等）
-        "SYNTAX",  # 语法层解析失败（非法 JSON 行、XHTML 解析失败）
-        "STRUCTURE",  # 结构完整性失败（未闭合围栏、损坏的书签区间）
-        "RESOURCE",  # 预算/限额截停（行数上限、单元格预算、超限行）
-        "REFERENCE",  # 引用解析失败（style id、spine idref、循环引用）
-        "LAYOUT",  # 版面/几何层失败（预留类，当前无码归入）
-        "SEMANTIC",  # 语义冲突（重复键遮蔽——同名键后者覆盖前者）
-        "SECURITY",  # 安全立场拦截（预留类，当前无码归入）
-        "PRIVACY",  # 隐私脱敏（预留类，当前无码归入）
-        "RECOVERY",  # 降级/恢复路径登记（通道降级、子类型委托失败）
-        "UNSUPPORTED",  # 不支持的类型/形态（spine 非 XHTML 项）
+        "CONTAINER",  # container/package failure (missing part, unexpanded object)
+        "ENCODING",  # byte-level decode failure (truncated UTF-8)
+        "SYNTAX",  # parse failure (invalid JSON line, XHTML parse error)
+        "STRUCTURE",  # structural integrity failure (unclosed fence, broken bookmark)
+        "RESOURCE",  # budget/cap stop (row cap, cell budget)
+        "REFERENCE",  # reference resolution failure (style id, spine idref, cycle)
+        "LAYOUT",  # reserved (no codes yet)
+        "SEMANTIC",  # semantic conflict (duplicate key shadowing)
+        "SECURITY",  # reserved (no codes yet)
+        "PRIVACY",  # reserved (no codes yet)
+        "RECOVERY",  # degraded/recovery path record (channel downgrade)
+        "UNSUPPORTED",  # unsupported type/form (non-XHTML spine item)
     }
 )
 
@@ -265,18 +265,18 @@ NODE_TREE_REASONS: frozenset[str] = frozenset(
 
 #: Location envelope: field name -> (type, applicable scope).
 LOCATION_FIELDS: dict[str, tuple[str, str]] = {
-    "file": ("str", "全部格式"),
-    "zip_part": ("str", "容器格式（docx/pptx/epub/odt 族）"),
-    "page": ("int", "pdf / 分页叙事载体"),
+    "file": ("str", "all formats"),
+    "zip_part": ("str", "container formats (docx/pptx/epub/odt family)"),
+    "page": ("int", "pdf / paginated narrative carriers"),
     "slide": ("int", "pptx / odp"),
-    "section": ("int | str", "epub / 分节载体"),
-    "paragraph": ("int", "docx / 段内锚点格式"),
-    "node_id": ("str", "markdown / 统一节点树"),
-    "xpath": ("str", "docx / xml 系"),
-    "offset": ("int", "txt / 字节偏移载体"),
-    "byte_range": ("tuple[int, int]", "txt / 二进制证据"),
+    "section": ("int | str", "epub / sectioned carriers"),
+    "paragraph": ("int", "docx / in-paragraph anchor formats"),
+    "node_id": ("str", "markdown / unified node tree"),
+    "xpath": ("str", "docx / xml family"),
+    "offset": ("int", "txt / byte-offset carriers"),
+    "byte_range": ("tuple[int, int]", "txt / binary evidence"),
     "line_column": ("tuple[int, int]", "code / jsonl"),
-    "bbox": ("tuple[float, float, float, float]", "pdf / 版面证据"),
+    "bbox": ("tuple[float, float, float, float]", "pdf / layout evidence"),
 }
 
 #: Observed alias -> envelope canonical name (rename only,
@@ -417,8 +417,8 @@ REASON_CODE_TO_LOSS_REASON: dict[str, Optional[str]] = {
     "DISGUISED_CONTAINER_PARSED_AS_TEXT": "policy_excluded",
     "ALTCHUNK_NOT_EXPANDED": "policy_excluded",
     "EMBEDDED_OBJECT_NOT_EXTRACTED": "policy_excluded",
-    "OCR_ROUTE_UNAVAILABLE": "policy_excluded",  # #127 纯图输入无 OCR 路由
-    # ── resource_missing (budget stop / resource not obtained) ──
+    "OCR_ROUTE_UNAVAILABLE": "policy_excluded",  # image-only input, no OCR route
+    # resource_missing (budget stops / content not obtained)
     "SHEET_KEPT_AS_SKELETON": "resource_missing",
     "CELL_EXTRACTION_SKIPPED_SHAPE_BUDGET": "resource_missing",
     "ROWS_NOT_EXTRACTED": "resource_missing",
@@ -433,7 +433,7 @@ REASON_CODE_TO_LOSS_REASON: dict[str, Optional[str]] = {
     "CHART_DATA_MISSING": "resource_missing",
     "SPINE_ITEM_MISSING_MEMBER": "resource_missing",
     "OCR_BACKEND_UNAVAILABLE": "resource_missing",
-    "NO_TEXT_EVIDENCE": "resource_missing",  # #127 KIE 字段文本层无证据
+    "NO_TEXT_EVIDENCE": "resource_missing",  # KIE field: no text-layer evidence
     "EVIDENCE_PARTS_NOT_EXTRACTED": "resource_missing",
     "SLIDES_NOT_EXTRACTED": "resource_missing",
     "SHAPES_NOT_EXTRACTED": "resource_missing",
@@ -460,7 +460,7 @@ REASON_CODE_TO_LOSS_REASON: dict[str, Optional[str]] = {
     "TRUNCATED_UTF8_SEQUENCE_AT_EOF": None,
     "NATIVE_PAGE_ERROR": None,
     "OCR_EMPTY_OUTPUT": None,
-    "OCR_EXECUTION_FAILED": None,  # §二十 图片 OCR 执行失败（webp/渲染异常），同 OCR_EMPTY_OUTPUT 族
+    "OCR_EXECUTION_FAILED": None,  # image OCR execution failed (webp/render errors)
     "CHANNEL_DEGRADED": None,
     "SYNTAX_ERROR": None,
     "MISSING_NODE": None,
@@ -525,9 +525,9 @@ REFERENCE_STATES: tuple[str, ...] = (
 
 #: Reference scopes.
 REFERENCE_SCOPES: tuple[str, ...] = (
-    "external",  # 包外目标（网络/文件系统）——target_read 恒 False
-    "package_internal",  # 同包内目标（rels/spine/manifest）
-    "fragment",  # 同文档内锚（bookmark/#anchor）
+    "external",  # outside the package (network/filesystem) -- target_read always False
+    "package_internal",  # same-package target (rels/spine/manifest)
+    "fragment",  # same-document anchor (bookmark/#anchor)
 )
 
 #: Per-format evidence keys for the first three reference
@@ -720,10 +720,10 @@ def _evidence_hit(metadata: Mapping[str, Any], path: str) -> Optional[bool]:
         True (hit), False (key present, empty value), or None
         (no evidence key).
     """
-    if "[" in path:  # 对象级选择器：ns[kind=value]
+    if "[" in path:  # object selector: ns[kind=value]
         namespace, _, rest = path.partition("[")
         if not (rest.startswith("kind=") and rest.endswith("]")):
-            return None  # 未登记的选择器语法 → 按无证据处理
+            return None  # unknown selector syntax -> no evidence
         wanted = rest[len("kind=") : -1]
         node: Any = metadata
         for part in namespace.split("."):

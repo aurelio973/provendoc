@@ -48,7 +48,7 @@ try:
     _GITCONFIG_SECTION_RE = re.compile(
         r'^([A-Za-z][\w-]*)\s+"((?:[^"\\]++|\\.)++)"\s*$'
     )
-except re.error:  # pragma: no cover - Python < 3.11 回退
+except re.error:  # pragma: no cover - Python < 3.11 fallback
     _GITCONFIG_SECTION_RE = re.compile(
         r'^([A-Za-z][\w-]*)\s+"((?:[^"\\]|\\.)*)"\s*$'
     )
@@ -761,7 +761,7 @@ class IniParser(BaseParser):
                 ini_data = self._nest_sections_for_list(ini_data)
 
         except Exception as e:
-            ini_data = [{"section": "_error", "items": {"error": f"读取失败：{e}"}}]
+            ini_data = [{"section": "_error", "items": {"error": f"read failed: {e}"}}]
 
         return ini_data
 

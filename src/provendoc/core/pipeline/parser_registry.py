@@ -221,82 +221,90 @@ PARSER_SPECS = {
     # extension only affects the syntax_profile evidence
     ".mdown": ParserSpec(
         f"{_NARRATIVE}.markdown_parser", "MarkdownParser",
-        note="markdown-family 普通变体扩展名",
+        note="markdown-family plain variant extension",
     ),
     ".mkdn": ParserSpec(
         f"{_NARRATIVE}.markdown_parser", "MarkdownParser",
-        note="markdown-family 普通变体扩展名",
+        note="markdown-family plain variant extension",
     ),
     ".mdwn": ParserSpec(
         f"{_NARRATIVE}.markdown_parser", "MarkdownParser",
-        note="markdown-family 普通变体扩展名",
+        note="markdown-family plain variant extension",
     ),
     ".mdx": ParserSpec(
         f"{_NARRATIVE}.markdown_parser", "MarkdownParser",
-        note="markdown-family；MDX 含 JSX——只登记不执行",
+        note="markdown-family; MDX embeds JSX — registered, never executed",
     ),
     ".rmd": ParserSpec(
         f"{_NARRATIVE}.markdown_parser", "MarkdownParser",
-        note="markdown-family；R Markdown——chunk 语法只按围栏登记",
+        note="markdown-family; R Markdown — chunk syntax registered as "
+             "fenced blocks only",
     ),
     ".qmd": ParserSpec(
         f"{_NARRATIVE}.markdown_parser", "MarkdownParser",
-        note="markdown-family；Quarto——execution cell 只按围栏登记",
+        note="markdown-family; Quarto — execution cells registered as "
+             "fenced blocks only",
     ),
     # narrative containers
     ".pdf": ParserSpec(f"{_NARRATIVE}.pdf.pdf_parser", "PdfParser"),
     ".docx": ParserSpec(f"{_NARRATIVE}.docx_parser", "DocxParser"),
     ".doc": ParserSpec(
         f"{_NARRATIVE}.doc_cfb_parser", "DocCfbParser",
-        note="legacy Word 二进制（OLE/CFB）：Word97+ piece table "
-        "提取主文域正文（[MS-DOCMD] 结构定位，绝不猜文本）；"
-        "Word 6/95/加密/结构损坏各档 honest failure（结构事实仍登记），"
-        "prereg docx_word_cfb_prereg_v1",
+        note="legacy Word binary (OLE/CFB): Word97+ piece table "
+        "extracts main-story text ([MS-DOCMD] structural "
+        "targeting, never guessing text); Word 6/95/encrypted/"
+        "corrupted each degrade via honest failure (structural "
+        "facts still registered)",
     ),
     # Word-family macro/template variants: same WordprocessingML
     # schema as .docx, same extraction chain; macros are registered,
     # never executed (docx_security.macros)
     ".docm": ParserSpec(
         f"{_NARRATIVE}.docx_parser", "DocxParser",
-        note="Word 宏文档（OOXML macroEnabled 变体，同 docx 链提取）",
+        note="Word macro document (OOXML macroEnabled variant, same "
+             "extraction chain as docx)",
     ),
     ".dot": ParserSpec(
         f"{_NARRATIVE}.doc_cfb_parser", "DocCfbParser",
-        note="legacy Word 模板二进制，同 .doc 走 CFB piece table "
-        "提取（prereg docx_word_cfb_prereg_v1）；同后缀的 "
-        "Graphviz DOT 语言文本不是 CFB 字节——CFB 头校验诚实"
-        "失败，不猜内容语言",
+        note="legacy Word template binary, same CFB piece-table "
+        "extraction as .doc; Graphviz DOT-language text sharing this "
+        "suffix is not CFB bytes — the CFB header check fails honestly, "
+        "the content language is never guessed",
     ),
     ".dotx": ParserSpec(
         f"{_NARRATIVE}.docx_parser", "DocxParser",
-        note="Word 模板（OOXML template 变体，同 docx 链提取）",
+        note="Word template (OOXML template variant, same extraction "
+             "chain as docx)",
     ),
     ".dotm": ParserSpec(
         f"{_NARRATIVE}.docx_parser", "DocxParser",
-        note="Word 宏模板（OOXML template+macroEnabled 变体，同 docx 链提取）",
+        note="Word macro template (OOXML template+macroEnabled variant, "
+             "same extraction chain as docx)",
     ),
     # narrative extensions (stdlib-only state machines / zipfile,
     # markdown-ified text output)
     ".tex": ParserSpec(f"{_NARRATIVE}.tex_parser", "TexParser"),
     ".rst": ParserSpec(
         f"{_NARRATIVE}.rst_parser", "RstParser",
-        note="reStructuredText（Python/Sphinx 文档标准格式）；"
-        "source-evidence 契约同 TexParser",
+        note="reStructuredText (the Python/Sphinx documentation "
+             "standard); source-evidence contract same as TexParser",
     ),
     ".rtf": ParserSpec(
         f"{_NARRATIVE}.rtf_parser", "RtfParser",
-        note="RTF 纯文本交换格式（Word-family）；纯标准库状态机"
-        "提取渲染正文（控制字不进正文）；结构证据落 rtf_structure，"
-        "源码存证走 source_text",
+        note="RTF plain-text interchange format (Word-family); "
+             "stdlib-only state machine extracts the rendered body "
+             "(control words kept out of the body); structural "
+             "evidence lands in rtf_structure, source preservation "
+             "in source_text",
     ),
     # .rtx disguised suffix: content-sniffing routing — files whose
     # head matches {\rtf parse as RTF, others parse as text with
     # format_mismatch registered (RtxParser delegates).
     ".rtx": ParserSpec(
         f"{_NARRATIVE}.rtf_parser", "RtxParser",
-        note="RTF 伪装后缀：内容嗅探路由（D3 A，prereg "
-        "rtf_family_prereg_v1）——{\rtf 头命中按 RTF 解析，"
-        "未命中按 text 处理并登记 format_mismatch",
+        note="RTF disguised suffix: content-sniffing routing — {\rtf "
+             "head hit parses as RTF, a miss parses as text with "
+             "format_mismatch registered",
     ),
     # .rtfd directory bundle: the TXT.rtf main document goes through
     # the full RtfParser channel; other files are reconciled by
@@ -304,9 +312,10 @@ PARSER_SPECS = {
     # registered).
     ".rtfd": ParserSpec(
         f"{_NARRATIVE}.rtf_parser", "RtfdParser",
-        note="RTF 目录包（NeXT/TextEdit bundle）：TXT.rtf 主文档"
-        "走 RTF 全量通道；附件 sha256 与主文档图片资产对账，"
-        "未引用文件登记 orphan（D19 A）",
+        note="RTF directory bundle (NeXT/TextEdit): TXT.rtf main "
+             "document via the full RTF channel; attachment sha256 "
+             "reconciled against the main document's image assets, "
+             "unreferenced files registered as orphan",
     ),
     ".pptx": ParserSpec(f"{_NARRATIVE}.pptx_parser", "PptxParser"),
     # PowerPoint-family extension: five OpenXML variants —
@@ -318,28 +327,28 @@ PARSER_SPECS = {
     # by the pptx_profile evidence key.
     ".pptm": ParserSpec(
         f"{_NARRATIVE}.pptx_parser", "PptxParser",
-        note="PowerPoint macroEnabled 变体（PresentationML 同链提取；"
-             "宏只登记不执行）",
+        note="PowerPoint macroEnabled variant (PresentationML, same "
+             "extraction chain; macros registered, never executed)",
     ),
     ".ppsx": ParserSpec(
         f"{_NARRATIVE}.pptx_parser", "PptxParser",
-        note="PowerPoint 放映模式变体（结构同 .pptx；"
-             "presentation_mode=slide_show 登记）",
+        note="PowerPoint slide-show variant (structure same as .pptx; "
+             "presentation_mode=slide_show registered)",
     ),
     ".ppsm": ParserSpec(
         f"{_NARRATIVE}.pptx_parser", "PptxParser",
-        note="PowerPoint 放映+macroEnabled 变体（同链提取；"
-             "宏只登记不执行）",
+        note="PowerPoint slide-show+macroEnabled variant (same "
+             "extraction chain; macros registered, never executed)",
     ),
     ".potx": ParserSpec(
         f"{_NARRATIVE}.pptx_parser", "PptxParser",
-        note="PowerPoint 模板变体（PresentationML 同链提取；"
-             "is_template 登记）",
+        note="PowerPoint template variant (PresentationML, same "
+             "extraction chain; is_template registered)",
     ),
     ".potm": ParserSpec(
         f"{_NARRATIVE}.pptx_parser", "PptxParser",
-        note="PowerPoint 模板+macroEnabled 变体（同链提取；"
-             "宏只登记不执行）",
+        note="PowerPoint template+macroEnabled variant (same extraction "
+             "chain; macros registered, never executed)",
     ),
     # legacy CFB three-suffix — text extraction via [MS-PPT] record
     # walk (Current User → UEA chain → persist directory →
@@ -350,24 +359,24 @@ PARSER_SPECS = {
     # for compatibility.
     ".ppt": ParserSpec(
         f"{_NARRATIVE}.ppt_cfb_parser", "PptCfbParser",
-        note="legacy PowerPoint 二进制（OLE/CFB）：[MS-PPT] "
-             "record walk 提取 SlideListWithText 幻灯片正文"
-             "（结构定位，绝不猜文本）；无流/PPT95 token/"
-             "结构损坏/空文本各档 honest failure"
-             "（已达结构事实仍登记），prereg ppt_cfb_text_prereg_v1",
+        note="legacy PowerPoint binary (OLE/CFB): [MS-PPT] record "
+             "walk extracts SlideListWithText slide body text "
+             "(structural targeting, never guessing text); no "
+             "stream / PPT95 token / corrupted / empty-text each "
+             "degrade via honest failure (structural facts still "
+             "registered)",
     ),
     ".pps": ParserSpec(
         f"{_NARRATIVE}.ppt_cfb_parser", "PptCfbParser",
-        note="legacy PowerPoint 放映文件（CFB 容器；[MS-PPT] "
-             "同链提取，file_type=pps 登记），prereg "
-             "ppt_cfb_text_prereg_v1",
+        note="legacy PowerPoint slide-show file (CFB container; [MS-PPT] "
+             "same extraction chain, file_type=pps registered)",
     ),
     ".pot": ParserSpec(
         f"{_NARRATIVE}.ppt_cfb_parser", "PptCfbParser",
-        note="legacy PowerPoint 模板二进制（CFB 容器；[MS-PPT] "
-             "同链提取）；gettext 同后缀歧义由 CFB 头校验"
-             "诚实失败自证（同 .dot×Graphviz 先例），prereg "
-             "ppt_cfb_text_prereg_v1",
+        note="legacy PowerPoint template binary (CFB container; [MS-PPT] "
+             "same extraction chain); the gettext same-suffix "
+             "ambiguity is resolved honestly by the CFB header check "
+             "(same precedent as .dot vs Graphviz)",
     ),
     ".epub": ParserSpec(f"{_NARRATIVE}.epub_parser", "EpubParser"),
     # ODP: OpenDocument Presentation — a presentation-family parser
@@ -381,20 +390,20 @@ PARSER_SPECS = {
     # registered in odp_profile).
     ".fodp": ParserSpec(
         f"{_NARRATIVE}.odp_parser", "OdpParser",
-        note="Flat ODF XML 平文件 (单 XML, 非 zip 容器); OdpParser "
-             "is_zipfile 分流共享 XML 走查, prereg "
-             "odp_family_deepening_prereg_v1 D2",
+        note="Flat ODF XML single-file (plain XML, not a zip "
+             "container); OdpParser is_zipfile branch shares the "
+             "same XML walk",
     ),
     ".otp": ParserSpec(
         f"{_NARRATIVE}.odp_parser", "OdpParser",
-        note="OpenDocument 演示模板 (zip 同链, is_template 变体), "
-             "prereg odp_family_deepening_prereg_v1 D3",
+        note="OpenDocument presentation template (zip, same chain, "
+             "is_template variant)",
     ),
     ".sti": ParserSpec(
         f"{_NARRATIVE}.odp_parser", "OdpParser",
-        note="旧 StarOffice 演示模板扩展名 (zip 同链 + "
-             "legacy_suffix 登记, 内容识别为准), prereg "
-             "odp_family_deepening_prereg_v1 D3",
+        note="legacy StarOffice presentation template extension (zip, "
+             "same chain + legacy_suffix registered; content "
+             "identification wins)",
     ),
     # Image-input routing + four-outlet OCR: eight suffixes, one
     # parser. Magic-number self-verification → OCR four-outlet
@@ -404,36 +413,37 @@ PARSER_SPECS = {
     # as text and idling the whole scenario chain.
     ".png": ParserSpec(
         f"{_NARRATIVE}.image_parser", "ImageParser",
-        note="图片输入 (#127→§二十): 魔数自证 + OCR 四出口路由",
+        note="image input: magic-number self-verification + OCR "
+             "four-outlet routing",
     ),
     ".jpg": ParserSpec(
         f"{_NARRATIVE}.image_parser", "ImageParser",
-        note="图片输入 (#127→§二十), 同 .png 链",
+        note="image input, same chain as .png",
     ),
     ".jpeg": ParserSpec(
         f"{_NARRATIVE}.image_parser", "ImageParser",
-        note="图片输入 (#127→§二十), 同 .png 链",
+        note="image input, same chain as .png",
     ),
     ".gif": ParserSpec(
         f"{_NARRATIVE}.image_parser", "ImageParser",
-        note="图片输入 (#127→§二十), 同 .png 链",
+        note="image input, same chain as .png",
     ),
     ".bmp": ParserSpec(
         f"{_NARRATIVE}.image_parser", "ImageParser",
-        note="图片输入 (#127→§二十), 同 .png 链",
+        note="image input, same chain as .png",
     ),
     ".tif": ParserSpec(
         f"{_NARRATIVE}.image_parser", "ImageParser",
-        note="图片输入 (#127→§二十), 同 .png 链",
+        note="image input, same chain as .png",
     ),
     ".tiff": ParserSpec(
         f"{_NARRATIVE}.image_parser", "ImageParser",
-        note="图片输入 (#127→§二十), 同 .png 链",
+        note="image input, same chain as .png",
     ),
     ".webp": ParserSpec(
         f"{_NARRATIVE}.image_parser", "ImageParser",
-        note="图片输入 (#127→§二十), 同 .png 链; pymupdf 打不开"
-             " webp → OCR_EXECUTION_FAILED 诚实登记",
+        note="image input, same chain as .png; pymupdf cannot open "
+             "webp → OCR_EXECUTION_FAILED registered honestly",
     ),
     # ── structured_config ────────────────────────────────────
     ".toml": ParserSpec(f"{_CONFIG}.toml_parser", "TomlParser"),
@@ -525,8 +535,9 @@ PARSER_SPECS = {
     # IO).
     ".envrc": ParserSpec(
         f"{_CONFIG}.envrc_parser", "EnvrcParser",
-        note="direnv shell 方言：键值行同 dotenv 语义；direnv "
-             "指令行只登记不执行（identify-only）",
+        note="direnv shell dialect: key-value lines with dotenv "
+             "semantics; direnv directive lines registered, never "
+             "executed (identify-only)",
     ),
     # generic .conf content-gating parser (content identification
     # takes priority over extension semantics; existing families
@@ -535,8 +546,9 @@ PARSER_SPECS = {
     # boundaries — not in this channel)
     ".conf": ParserSpec(
         f"{_CONFIG}.conf_parser", "ConfParser",
-        note="内容识别路由：detected_syntax 判既有家族则移交；"
-             "不确定 → generic_conf_candidate + profile_uncertain",
+        note="content-identification routing: detected_syntax "
+             "identifying an existing family hands off; uncertain → "
+             "generic_conf_candidate + profile_uncertain",
     ),
     # generic .cnf content-gating parser (a channel separate from
     # .conf; five-tier routing mysql/mariadb/openssl/
@@ -546,9 +558,9 @@ PARSER_SPECS = {
     # identify-only)
     ".cnf": ParserSpec(
         f"{_CONFIG}.cnf_parser", "CnfParser",
-        note="内容识别路由：五档 Profile 候选；JSON/XML/YAML "
-             "证据移交；不确定 → generic_ini_candidate + "
-             "profile_uncertain",
+        note="content-identification routing: five Profile tiers; "
+             "JSON/XML/YAML evidence hands off; uncertain → "
+             "generic_ini_candidate + profile_uncertain",
     ),
     # generic .config content-gating parser (the extension family
     # is not a single grammar — "no second .config grammar is
@@ -560,9 +572,10 @@ PARSER_SPECS = {
     # to P1).
     ".config": ParserSpec(
         f"{_CONFIG}.dotconfig_parser", "DotConfigParser",
-        note="内容识别路由：XML 三证据或 JSON/YAML/INI/TOML "
-             "证据移交既有 parser；不确定 → generic_config_candidate "
-             "+ profile_uncertain + UNKNOWN_CONFIG_SYNTAX",
+        note="content-identification routing: XML triple evidence or "
+             "JSON/YAML/INI/TOML evidence hands off to existing "
+             "parsers; uncertain → generic_config_candidate + "
+             "profile_uncertain + UNKNOWN_CONFIG_SYNTAX",
     ),
     # systemd Unit extension-gated channel (unit type is decided by
     # filename — the opposite direction from the .conf/.cnf content
@@ -576,14 +589,14 @@ PARSER_SPECS = {
     # a dedicated parser, not a reuse.
     ".service": ParserSpec(
         f"{_CONFIG}.systemd_unit_parser", "SystemdUnitParser",
-        note="systemd service unit：重复 directive 多值追加 + "
-             "Exec* 静态解析（not-executed-disclosed）",
+        note="systemd service unit: repeated directives append + "
+             "Exec* statically parsed (not-executed-disclosed)",
     ),
     ".timer": ParserSpec(
         f"{_CONFIG}.systemd_unit_parser", "SystemdUnitParser",
-        note="systemd timer unit：时间字段登记（schedule_kind "
-             "弱声明）+ timer_triggers 边 + inferred_target_"
-             "candidate 未裁决",
+        note="systemd timer unit: time fields registered "
+             "(schedule_kind weakly declared) + timer_triggers edge "
+             "+ inferred_target_candidate unresolved",
     ),
     ".plist": ParserSpec(f"{_CONFIG}.plist_parser", "PlistParser"),
     # ── record_stream ────────────────────────────────────────
@@ -594,19 +607,21 @@ PARSER_SPECS = {
     ".csv": ParserSpec(f"{_TABLE}.csv_parser", "CsvParser"),
     ".tsv": ParserSpec(f"{_TABLE}.csv_parser", "CsvParser"),
     ".psv": ParserSpec(f"{_TABLE}.csv_parser", "CsvParser"),
-".xlsx": ParserSpec(f"{_TABLE}.excel.excel_parser", "ExcelParser"),
-".xls": ParserSpec(
-    f"{_TABLE}.excel.excel_parser", "ExcelParser",
-    default_kwargs={"engine": "xlrd"},
-    note="旧版二进制 .xls 必须显式走 xlrd 后端（默认 openpyxl 不支持；"
-    "table_backend_parity 实测 2026-10-22 前该路由缺陷使全部 .xls "
-    "落入 openpyxl honest failure）",
-),
-".xlsm": ParserSpec(f"{_TABLE}.excel.excel_parser", "ExcelParser"),
+    ".xlsx": ParserSpec(f"{_TABLE}.excel.excel_parser", "ExcelParser"),
+    ".xls": ParserSpec(
+        f"{_TABLE}.excel.excel_parser", "ExcelParser",
+        default_kwargs={"engine": "xlrd"},
+        note="legacy binary .xls must explicitly use the xlrd backend "
+        "(default openpyxl does not support it; before the "
+        "table_backend_parity fix of 2026-10-22 this routing defect "
+        "dropped every .xls into an openpyxl honest failure)",
+    ),
+    ".xlsm": ParserSpec(f"{_TABLE}.excel.excel_parser", "ExcelParser"),
     ".xlsb": ParserSpec(
         f"{_TABLE}.excel.excel_parser", "ExcelParser",
         default_kwargs={"engine": "pyxlsb"},
-        note="二进制 xlsb 必须显式走 pyxlsb 后端（默认 openpyxl 不支持）",
+        note="binary xlsb must explicitly use the pyxlsb backend "
+        "(default openpyxl does not support it)",
     ),
     ".ods": ParserSpec(f"{_TABLE}.ods_parser", "OdsParser"),
     ".parquet": ParserSpec(f"{_TABLE}.parquet_parser", "ParquetParser"),
@@ -657,13 +672,15 @@ PARSER_SPECS = {
     ".hcl": ParserSpec(_CODE, "HclCodeParser"),
     ".tf": ParserSpec(
         f"{_CONFIG}.hcl_parser", "HclParser",
-        note="Terraform HCL native（P0）：结构/引用/注释/重复检测，"
-             "表达式结构恢复不求值（evidence-only）",
+        note="Terraform HCL native: structure/references/comments/"
+             "repetition detection; expression structure recovered "
+             "without evaluation (evidence-only)",
     ),
     ".tfvars": ParserSpec(
         f"{_CONFIG}.hcl_parser", "HclParser",
-        note="Terraform 变量定义（HCL native 赋值语法）：顶层 block"
-             " 记 INVALID_TFVARS_BLOCK 但结构保留（P0）",
+        note="Terraform variable definitions (HCL native assignment "
+             "syntax): top-level blocks record "
+             "INVALID_TFVARS_BLOCK while preserving structure",
     ),
     # HCL JSON variants and tftest files (compound suffixes routed
     # via compound_suffix_of normalization). JSON variants go to
@@ -674,25 +691,29 @@ PARSER_SPECS = {
     # never executed.
     ".tf.json": ParserSpec(
         f"{_CONFIG}.hcl_json_parser", "HclJsonParser",
-        note="Terraform JSON 配置（P2b）：HCL JSON 映射规则转同构树，"
-             "block/labels/表达式结构不丢（规格 §12/§十八），"
-             "语义层贯通零求值",
+        note="Terraform JSON configuration: HCL JSON mapping rules "
+             "build the isomorphic tree; blocks/labels/expression "
+             "structure preserved, semantics carried through with "
+             "zero evaluation",
     ),
     ".tfvars.json": ParserSpec(
         f"{_CONFIG}.hcl_json_parser", "HclJsonParser",
-        note="Terraform JSON 变量定义（P2b）：顶层键即变量赋值，"
-             "表达式字符串原文保全",
+        note="Terraform JSON variable definitions: top-level keys are "
+             "variable assignments; expression strings preserved "
+             "verbatim",
     ),
     ".tftest.hcl": ParserSpec(
         f"{_CONFIG}.hcl_parser", "HclParser",
-        note="Terraform 测试配置 native（P2b）：run/assert/variables"
-             " 结构登记，file_role=test_configuration，apply 只登记"
-             " 不执行（规格 §8）",
+        note="Terraform test configuration native: run/assert/"
+             "variables structure registered, "
+             "file_role=test_configuration, apply registered, "
+             "never executed",
     ),
     ".tftest.json": ParserSpec(
         f"{_CONFIG}.hcl_json_parser", "HclJsonParser",
-        note="Terraform 测试配置 JSON（P2b）：同 .tftest.hcl 口径，"
-             "JSON 映射规则转同构树",
+        note="Terraform test configuration JSON: same contract as "
+             ".tftest.hcl, JSON mapping rules building the "
+             "isomorphic tree",
     ),
     # Windows scripts / build systems / interface definitions
     # (grammars provided by tree-sitter-language-pack;

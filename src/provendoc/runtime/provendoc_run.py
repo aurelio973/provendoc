@@ -1222,6 +1222,29 @@ class ProvendocRun:
             "doc_quality": doc_quality,
         }
 
+        # alerts: the debug panel consumes debug.warnings / debug.errors
+        # (report_template renderDebug reads exactly these two keys).
+        # Two honest sources, kept distinct by prefix so a reader can tell
+        # "the parser noticed something" from "the quality layer noticed
+        # something": ingestion warnings ride raw metadata["warnings"]
+        # (warnings_builder threshold hits), quality issues ride
+        # doc_quality["issues"] (DQR dimension below threshold). Errors are
+        # parse/ingest failures only — a document that reached this point
+        # has none, so the list stays empty rather than absent.
+        ingestion_warnings = [
+            w for w in (meta.get("warnings") or []) if isinstance(w, str)
+        ]
+        quality_issues = []
+        if isinstance(doc_quality, dict):
+            for issue in doc_quality.get("issues") or []:
+                if not isinstance(issue, dict):
+                    continue
+                dim = issue.get("dimension") or "quality"
+                msg = issue.get("message") or ""
+                quality_issues.append(f"[DQR:{dim}] {msg}")
+        alerts = ingestion_warnings + quality_issues
+        errors = [e for e in (meta.get("errors") or []) if isinstance(e, str)]
+
         return {
             "layer": "debug",
             "file": {
@@ -1229,6 +1252,8 @@ class ProvendocRun:
                 "file_size_bytes": file_size_bytes,
                 "benchmark_tags": benchmark_tags or ["normal"],
             },
+            "warnings": alerts,
+            "errors": errors,
             "config": asdict(self.config),
             "pipeline_trace": profiler.to_dict() if profiler is not None else None,
             "stages": {

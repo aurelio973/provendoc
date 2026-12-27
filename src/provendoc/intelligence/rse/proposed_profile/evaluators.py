@@ -704,7 +704,7 @@ def evaluate_structural(
 
     # --- table_split (adjacent TABLE, same heading path) ---
     table_splits = 0
-    table_split_boundaries = set()  # D2 防双计：被拆表格的切点索引
+    table_split_boundaries = set()  # cut indexes, excluded from D2
     for idx in range(total - 1):
         cur, nxt = chunks[idx], chunks[idx + 1]
         if (
@@ -1026,7 +1026,7 @@ def evaluate_boundary(
                     in_text = norm in chunk_scans[idx]
                     in_path = norm in chunk_path_norms[idx]
                     if in_path:
-                        carrier = None  # 标题路径保留了——边界语义在
+                        carrier = None  # path preserved: boundary kept
                         break
                     if in_text and carrier is None:
                         carrier = (idx, chunk)
@@ -1272,7 +1272,7 @@ def evaluate_context(
                         "target": target,
                     },
                 ))
-                break  # 每 chunk 记一次，避免 cue 密集时淹没账本
+                break  # once per chunk, dense cues included
 
         # 4. context_overload: overlap repetition over half.
         overlap = getattr(chunk, "overlap_context", "") or ""
@@ -1533,9 +1533,8 @@ def evaluate_content_observation(
         "role": "observation_only_weight_0",
         "raw_coverage": None,
         "note": (
-            "soft signal (recoverability Layer 1 analogue); not "
-            "capped, not deduplicated for overlap; v1 does not "
-            "score this dimension (DDR §1.1)"
+            "soft signal; not capped, not deduplicated for overlap; "
+            "v1 does not score this dimension"
         ),
     }
     if not chunks or not document_text:

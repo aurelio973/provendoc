@@ -378,7 +378,9 @@ class ReportGenerator:
             "cleaning": {
                 "applied": bool(cleaning.get("applied")),
                 "cleaning_stats": cleaning_summary.get("cleaning_stats") or {},
-                "cleaning_trace": (cleaning_summary.get("cleaning_trace") or [])[:12],
+                # 完整决策流水进清洗层(带被删原文片段,Python 侧每条已截断
+                # 120 字符);60 条上限是防御家具行极端密集文档的兜底。
+                "cleaning_trace": (cleaning_summary.get("cleaning_trace") or [])[:60],
             },
             "granularities": {},
         }

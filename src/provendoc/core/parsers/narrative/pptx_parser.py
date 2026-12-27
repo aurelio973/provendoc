@@ -111,7 +111,7 @@ def _cfb_stream_facts(file_path):
     opened. Stream-name comparison is case-insensitive.
     """
     try:
-        import olefile  # 条件依赖 (D5): doc extra
+        import olefile  # optional dependency
     except ImportError:
         return {"status": "unavailable"}
     try:
@@ -341,8 +341,7 @@ class PptxParser(BaseParser):
                         + str(container_facts["note"])
                         + "; text_extraction_frozen: legacy PowerPoint "
                         "binary text extraction not implemented "
-                        "(frozen pending corpus anchor, prereg "
-                        "pptx_cfb_evidence_v1 §4)"
+                        "(frozen pending corpus anchor)"
                     )
                 if _status == "no_ppt_stream":
                     raise ValueError(
@@ -835,8 +834,8 @@ class PptxParser(BaseParser):
         """
         title = None
         body_lines = []
-        unresolved = []  # marker_contract.md §1.2 记录 (正文占位行不动)
-        obj_seq = 0      # slide 内对象序 → object_id 稳定定位符
+        unresolved = []  # object records; placeholders unchanged
+        obj_seq = 0      # per-slide object sequence for stable ids
 
         shapes_processed = 0
         shapes_capped = False

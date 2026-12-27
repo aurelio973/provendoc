@@ -21,7 +21,6 @@ from provendoc.core.pipeline.parser_registry import (
 # the mismatch honest-failure document construction
 from provendoc.core.pipeline.pipeline_stamps import (
     StampContext,
-    build_backend_missing_document,
     build_format_mismatch_document,
     run_stamp_sequence,
 )
@@ -35,7 +34,7 @@ from provendoc.core.pipeline.reconciliation import (
     removals_from_decisions,
 )
 
-if TYPE_CHECKING:  # pragma: no cover - 仅类型引用
+if TYPE_CHECKING:  # pragma: no cover - type references only
     from provendoc.base.models.document import Document
 
 _log = logging.getLogger(__name__)
@@ -99,7 +98,7 @@ def _stamp_reconciliation(
                 removals_from_decisions(cleaning_result.decisions),
             )
         )
-    except Exception as exc:  # noqa: BLE001 — 观测登记绝不拖垮解析
+    except Exception as exc:  # noqa: BLE001 — observation never takes down parsing
         result["error"] = sanitize_log_value(str(exc))
     return result
 
@@ -300,7 +299,12 @@ class UniversalParser:
             if suffix == ".pdf":
                 if pdf_limits is not None:
                     overrides["limits"] = pdf_limits
-                if pdf_ocr_language and pdf_ocr_language != "eng":
+                # passed through verbatim, including the "eng" default:
+                # since PdfParser's bare default became environment
+                # discovery (chi_sim when the model is installed), the
+                # historical "== 'eng' means omit" shortcut would
+                # silently override an explicit eng request.
+                if pdf_ocr_language:
                     overrides["ocr_language"] = pdf_ocr_language
                 if pdf_ocr_tessdata:
                     overrides["ocr_tessdata"] = pdf_ocr_tessdata
@@ -479,30 +483,11 @@ class UniversalParser:
         elif not suffix:
             suffix = BARE_NAME_CANONICAL_SUFFIXES.get(name, suffix)
 
-        # parser availability: suffix absent from self.parsers means
-        # either a truly unknown suffix (registry returns None) or a
-        # known suffix whose optional backend is missing (registry
-        # raises ImportError). Probe once to tell them apart so a
-        # missing optional backend is disclosed honestly as
-        # backend_missing (README/NOTICE auditable-degradation
-        # contract) instead of a misleading "unsupported" verdict.
-        backend_error = None
-        if suffix in self.parsers:
-            parser = self.parsers[suffix]
-        else:
-            try:
-                parser = create_parser(suffix)
-            except ImportError as exc:
-                parser = None
-                backend_error = exc
-            if parser is not None:
-                # registry can build it even though __init__ skipped
-                # it (override-sensitive edge) — register and proceed
-                self.parsers[suffix] = parser
-            elif backend_error is None:
-                raise ValueError(
-                    f"Unsupported file type: {suffix}"
-                )
+        # parser check
+        if suffix not in self.parsers:
+            raise ValueError(
+                f"Unsupported file type: {suffix}"
+            )
 
         # determine domain from registry
         domain_name = classify_domain(suffix)
@@ -541,32 +526,14 @@ class UniversalParser:
                     ),
                 ),
             )
-        elif backend_error is not None:
-            # Backend-missing honest-failure document — same
-            # construction discipline as mismatch (single source:
-            # pipeline_stamps). Format verification evidence is
-            # kept: the bytes may be perfectly valid; the missing
-            # optional backend is the only reason nothing was parsed.
-            document = build_backend_missing_document(
-                file_path, suffix, backend_error
-            )
-            document.metadata["format_verification"] = verification
-            run_stamp_sequence(
-                document,
-                StampContext(
-                    file_path=file_path,
-                    configuration_parameters=(
-                        self._effective_configuration_parameters()
-                    ),
-                ),
-            )
         else:
             # parser
-            # Trailing-data probe (registry §17 Polyglot): warning
+            parser = self.parsers[suffix]
+            # Trailing-data detection (polyglot defense): warning
             # evidence, not a rejection reason — the guard is
-            # non-fatal, it only feeds format_verification evidence
-            # for audit; a warning is emitted when the trailing data
-            # itself carries a container magic number.
+            # non-fatal, only merged into the format_verification
+            # evidence for audit; a warning is emitted when the
+            # trailing data itself carries a container magic number.
             trailing = detect_trailing_data(file_path, suffix)
             if trailing is not None:
                 verification["trailing_data"] = trailing
@@ -614,21 +581,18 @@ class UniversalParser:
                         document.metadata.get("parse_error", "unknown error")
                     ),
                 )
-        # 2026-10-30 honest-accounting fix: the parser class name is
-        # stamped only on paths where the parser actually ran.
-        # Previously this ran unconditionally after the if/else, so a
-        # mismatch honest-failure document (parser never ran) also got
-        # stamped with the declared format's parser class name —
-        # contradicting both the mismatch branch's own comment
-        # ("parser_name honestly absent") and the stamping layer's
-        # engineering_keys contract ("FAILED-mismatch → None
-        # (honestly absent)"). The key shape stays stable: mismatch
-        # sets None rather than deleting the key (the document-level
-        # consumer raw_document_exporter goes through .get(); no
-        # caller indexes the key directly). The backend-missing path
-        # keeps the same accounting: the parser never ran, honestly
-        # absent.
-        if is_mismatch or backend_error is not None:
+        # parser-class-name stamping happens only on the path where a
+        # parser actually ran. A mismatch honest-failure document (the
+        # parser never ran) must not carry the declared format's
+        # parser class name — that would contradict the mismatch
+        # branch's own contract ("parser_name honestly absent") and
+        # the stamp layer's engineering-keys contract
+        # ("FAILED-mismatch → None (honest absence)").
+        # Key shape stays stable: None on mismatch rather than key
+        # deletion (document-level consumers such as
+        # raw_document_exporter use .get(); no caller indexes the key
+        # directly).
+        if is_mismatch:
             document.metadata["parser"] = None
         else:
             # parser was assigned in the success branch above (same
@@ -727,24 +691,17 @@ class UniversalParser:
             # passthrough: wrap entire document as a single chunk
             representation_result = RepresentationResult(
                 representation_type="passthrough",
-                content=(
-                    [RepresentationUnit(
-                        text=document.text,
-                        unit_type=UnitType.NARRATIVE,
-                        metadata={"chunk_index": 0, "passthrough": True}
-                    )]
-                    if document.text
-                    else []
-                ),
+                content=[RepresentationUnit(
+                    text=document.text,
+                    unit_type=UnitType.NARRATIVE,
+                    metadata={"chunk_index": 0, "passthrough": True}
+                )],
                 metadata={
-                    "chunk_count": 1 if document.text else 0,
+                    "chunk_count": 1,
                     "representation": "passthrough",
                     "note": (
                         "no dedicated representation for "
                         f"{suffix}, returning raw text"
-                        if document.text
-                        else "no dedicated representation for "
-                        f"{suffix}; parse produced no text"
                     ),
                 }
             )
@@ -793,7 +750,7 @@ class UniversalParser:
                 # is Optional[str] and tolerates None).
                 parser=(
                     None
-                    if is_mismatch or backend_error is not None
+                    if is_mismatch
                     else parser.__class__.__name__
                 ),
                 representation=(
@@ -900,7 +857,7 @@ class UniversalParser:
                 # rather than the declared format's fake class name.
                 "parser": (
                     None
-                    if is_mismatch or backend_error is not None
+                    if is_mismatch
                     else parser.__class__.__name__
                 ),
                 "representation": (

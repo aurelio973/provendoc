@@ -183,8 +183,6 @@ def _extract_invoice_number(body: str, chart: str, filename: Optional[str]) -> d
 
     return _null_field(
         "发票号码以图片区域渲染或不存在于文本层；无交叉验证证据时不猜测"
-        "（乱序数字流截取 tier 已于 2026-10-12 移除，登记簿 #126；"
-        "OCR 路由缺口见登记簿 #127）"
     )
 
 
@@ -293,7 +291,7 @@ def _extract_parties(body: str, anchors: AnchorResult) -> tuple[dict, dict]:
             prefix = ln[: m.start()]
             has_buy, has_sell = "购" in prefix, "销" in prefix
             role = None
-            if has_buy != has_sell:  # 双字同在=证据冲突, 按无角色处理
+            if has_buy != has_sell:  # both present = conflicting evidence, treat as unroled
                 role = "buyer" if has_buy else "seller"
             value = _cn_party_value(ln[m.end():])
             value_line = i + 1
@@ -306,7 +304,7 @@ def _extract_parties(body: str, anchors: AnchorResult) -> tuple[dict, dict]:
                         continue
                     if (_CN_PARTY_NAME_LABEL.search(nxt)
                             or _CN_OTHER_FIELD_LABEL.match(nxt)):
-                        break  # 下一行是别的标签 → 本块无值
+                        break  # next line is another label → this block has no value
                     value = _cn_party_value(nxt)
                     if value is not None:
                         value_line = j + 1
@@ -765,8 +763,7 @@ def _extract_western_fields(
         "title": _western_title(body),
         "invoice_number": _western_anchor_field(
             arbitration, "invoice_number",
-            "文本层无 Invoice #/No/Number 证据（图片区域渲染时不可恢复，"
-            "OCR 路由缺口见登记簿 #127）"),
+            "文本层无 Invoice #/No/Number 证据（图片区域渲染时不可恢复）"),
         "issue_date": _western_issue_date(arbitration),
         "buyer": buyer,
         "seller": seller,

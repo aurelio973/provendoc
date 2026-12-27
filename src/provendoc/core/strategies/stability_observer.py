@@ -107,13 +107,13 @@ class StabilitySweepResult:
     def to_user_friendly_dict(self) -> Dict[str, Any]:
         """Convert into a user-friendly explanation dict."""
         status_map = {
-            "stable": ("稳定", "当前参数处于质量稳定区间，无需调整。"),
-            "weakening": ("弱化", "当前参数接近稳定边界，小幅调整可能改善质量。"),
-            "degrading": ("退化", "当前参数已超出稳定区间，建议调整到稳定范围内。"),
-            "insufficient_data": ("数据不足", "文档过短或采样点不足，无法判断稳定性。"),
+            "stable": ("stable", "The current parameters are in the quality-stable region; no adjustment needed."),
+            "weakening": ("weakening", "The current parameters are near the stable boundary; a small adjustment may improve quality."),
+            "degrading": ("degrading", "The current parameters have left the stable region; adjust back into the stable range."),
+            "insufficient_data": ("insufficient data", "The document is too short or sampling points are insufficient to judge stability."),
         }
         status_label, status_advice = status_map.get(
-            self.health_status, ("未知", "")
+            self.health_status, ("unknown", "")
         )
 
         # find the best soft_limit (the point with the highest
@@ -133,25 +133,25 @@ class StabilitySweepResult:
         if self.health_status == "degrading":
             if self.stable_region:
                 actions.append(
-                    f"建议将 soft_limit 调整到稳定区间 "
+                    f"adjust soft_limit into the stable region "
                     f"[{self.stable_region[0]}, {self.stable_region[1]}]"
                 )
             elif best_sl is not None:
                 actions.append(
-                    f"建议尝试 soft_limit={best_sl}（该点质量分最高: {best_score:.3f}）"
+                    f"try soft_limit={best_sl} (highest quality score: {best_score:.3f})"
                 )
         elif self.health_status == "weakening":
             if self.stable_region:
                 mid = (self.stable_region[0] + self.stable_region[1]) // 2
                 actions.append(
-                    f"当前参数可用，但可尝试 soft_limit={mid} 获得更稳定的质量"
+                    f"current parameters are usable, but soft_limit={mid} may yield more stable quality"
                 )
         elif self.health_status == "stable":
-            actions.append("当前参数设置良好，保持即可。")
+            actions.append("Current parameter settings are good; keep them as is.")
             if best_sl and best_sl != self.current_point:
                 actions.append(
-                    f"若追求更高质量，可尝试 soft_limit={best_sl}"
-                    f"（质量分: {best_score:.3f}）"
+                    f"For higher quality, try soft_limit={best_sl}"
+                    f" (quality score: {best_score:.3f})"
                 )
 
         return {

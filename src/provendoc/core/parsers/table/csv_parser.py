@@ -99,7 +99,7 @@ class CsvParser(BaseParser):
             )
             legacy_table_data = self._legacy_table_data(sheet)
         except Exception as exc:
-            error = f"读取失败：{exc}"
+            error = f"read failed: {exc}"
             spreadsheet = sc.build_workbook_contract(
                 source_kind="delimited_text",
                 file_name=Path(file_path).name,
@@ -461,5 +461,5 @@ class CsvParser(BaseParser):
 
     def _load_csv_pandas(self, file_path, delimiter):
         if pd is None:
-            raise ImportError("未安装pandas，请先pip install pandas")
+            raise ImportError("pandas is not installed; please run pip install pandas first")
         return self._load_csv_stdlib(file_path, delimiter)

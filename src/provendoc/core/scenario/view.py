@@ -51,12 +51,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from provendoc.core.scenario.resolver import (
+    _ELIGIBLE_FAMILIES,
     BASIS_FALLBACK,
     BASIS_QUORUM,
     BASIS_STRONG,
     LABEL_GENERAL_PROSE,
     ScenarioDecision,
-    _ELIGIBLE_FAMILIES,
 )
 
 # Registered calibration starting points (data, not contract; see

@@ -1,0 +1,99 @@
+# External replay — 对手盘 P1「fork 即跑」链路
+#
+# 设计（specs/external_opponent_eval_design_v1.md §P1）：任何第三方 fork 本
+# 仓库后，不需要联系作者、不需要拿本地资产，一次 push 即可完整重演整条
+# 对手盘链路。链路含五道门，任何一道失败整条 workflow 变红：
+#   1. 语料完整性 — 解压入库的语料 A 快照（27.6MB zip + 783 条 sha256 清
+#      单，2026-10-17 拍板"全量快照入库"，见 scripts/corpus_a_snapshot.py
+#      决策记录；语料 B / stress 本身 git 跟踪，无需快照）并逐字节校验；
+#   2. 装置独立 — evalkit selfcheck：判读内核在 provendoc import 被物理
+#      封禁的子进程里照样跑通（L1）；
+#   3. 规则冻结 — prereg lock：冻结规则文件与 SHA256 清单一致，任何人
+#      （包括作者）动过规则这一步必挂；
+#   4. 历史复算 — recompute-from-raw：已发布 2026-09-27_v6 的全部判读从
+#      partial 产物机械重现（不能被手改报告页）；
+#   5. 本轮重放 — 全语料 × 全配置重跑（--dump-chunks），随后
+#      recompute-from-dump 逐文档从 chunks 证据复算全部 c1–c5 契约统计并
+#      对账本跑 partial（L2 证据独立，全程无 provendoc 导入）。
+#
+# 注意：本仓 remote 情况特殊（历史上无 remote、CI 从未真正跑过），本
+# workflow 的主要受众是 fork 侧的第三方重放者；主场（原作者推送）也会
+# 顺带跑同一条链路。
+
+name: External replay
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: external-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    name: Fork-and-run replay (corpus snapshot → full run → L1+L2 gates)
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      # 门 1：语料 A 快照解压 + 逐字节校验（fork 的干净 clone 里
+      # tests/datasets 的资产文件均为 gitignored，restore 直接落位）
+      - name: Restore corpus-A snapshot (sha256-verified)
+        run: |
+          python scripts/corpus_a_snapshot.py --restore "$GITHUB_WORKSPACE"
+          python scripts/corpus_a_snapshot.py --verify
+
+      # 快速门先跑，失败即止损（不浪费 1-2 小时的全量重放）
+      - name: Gate L1 — evalkit selfcheck (no provendoc import)
+        run: python evalkit/selfcheck.py
+
+      - name: Gate — prereg lock (frozen rules unchanged)
+        run: python evalkit/prereg_lock.py --check
+
+      - name: Gate L2a — recompute published v6 verdicts
+        run: python evalkit/recompute_from_raw.py benchmarks/competitive/results/2026-09-27_v6
+
+      # 依赖面：核心包 all extras + 竞品切分器（判读口径与本地 v6 轮一致
+      # 的最小依赖清单；tiktoken 同时供 cl100k 计数）
+      - name: Install package and competitor chunkers
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[all]"
+          pip install tiktoken langchain-text-splitters unstructured llama-index-core
+
+      # 门 5a：全量重放（A+B+stress × 7 配置，含被测方 provendoc 自己）
+      # --dump-chunks 逐文档落盘证据，供下一步无 provendoc 复算
+      - name: Replay — full reliability run with per-doc evidence dump
+        run: |
+          python benchmarks/competitive/run_reliability.py --dump-chunks
+        env:
+          PYTHONUTF8: "1"
+
+      # 门 5b：L2 证据独立复算 — 仅凭 chunks_dump 从 c1–c5 重建全部统计
+      - name: Gate L2b — recompute this run from chunk dumps
+        run: |
+          LAST=$(ls -1d benchmarks/competitive/results/20* | sort | tail -1)
+          echo "replaying results dir: $LAST"
+          python evalkit/recompute_from_dump.py "$LAST"
+
+      # 重放产物公开化：报告 + 判读 JSON + 全部 partial 与逐文档证据
+      - name: Upload replay artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-replay-${{ github.run_id }}
+          path: |
+            benchmarks/competitive/results/20*/reliability*.json
+            benchmarks/competitive/results/20*/reliability_report.md
+            benchmarks/competitive/results/20*/reliability_partial_*.json
+            benchmarks/competitive/results/20*/chunks_dump_*.jsonl.gz
+          retention-days: 90
+          if-no-files-found: error

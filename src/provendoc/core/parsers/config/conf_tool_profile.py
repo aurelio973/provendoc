@@ -242,7 +242,7 @@ _KNOWN_DIRECTIVES: Dict[str, frozenset] = {
             "auto-dnssec",
         )
     ),
-    "sysctl": frozenset(),  # dotted key 前缀判定（_SYSCTL_PREFIX）
+    "sysctl": frozenset(),  # dotted-key prefix check (_SYSCTL_PREFIX)
     "resolv": frozenset(
         (
             "nameserver",
@@ -592,8 +592,10 @@ def build_conf_tool_profile(
                     "block_form": False,
                     "following_directives_candidate": applies,
                     "disclosure": (
-                        "sshd Match 归属为运行时条件语义；P0 树按语句"
-                        "原样恢复（R6 不改树），此处仅披露候选归属"
+                        "sshd Match membership is runtime conditional "
+                        "semantics; the parse tree restores statements "
+                        "verbatim (the tree is never rewritten), this "
+                        "only discloses candidate membership"
                     ),
                 }
             )
@@ -983,8 +985,9 @@ def render_conf_summary(
     lines.append(f"# Conf Profile Summary: {tool}")
     lines.append("")
     lines.append(
-        "> 辅助视图（Markdown 不能替代作用域/指令重复/include/"
-        "变量/命令/plugin/版本约束/原始注释——规格 §四原文口径）。"
+        "> Auxiliary view (Markdown cannot replace the original .conf: "
+        "scopes, duplicated directives, includes, variables, commands, "
+        "plugins, version constraints, raw comments)."
     )
     lines.append("")
 
@@ -1029,7 +1032,7 @@ def render_conf_summary(
         for cs in cond_scopes:
             conds = cs.get("conditions") or []
             cond_txt = ", ".join(f"{c[0]} `{c[1]}`" for c in conds)
-            lines.append(f"- Match: {cond_txt}（候选归属，运行时条件语义）")
+            lines.append(f"- Match: {cond_txt} (candidate membership; runtime conditional semantics)")
         lines.append("")
 
     includes = profile.get("includes") or []
@@ -1038,7 +1041,7 @@ def render_conf_summary(
         lines.append("")
         for inc in includes:
             lines.append(
-                f"- `{inc.get('raw_target') or ''}`（order {inc.get('order')}，not_resolved）"
+                f"- `{inc.get('raw_target') or ''}` (order {inc.get('order')}, not_resolved)"
             )
         lines.append("")
 

@@ -6,7 +6,7 @@ framework carries NO logic, only SELECTIONS — every field is a named
 reference to an already-existing strategy/layer, so adding a scenario
 = registering one row + landing its profile, never pipeline edits.
 
-Decision (land immediately, not gated on the freeze): the
+User decision 2026-10-14 (land it now, don't wait for the freeze): the
 registry lands now ahead of the prereg freeze; the prereg's §2.3
 placeholder table and this registry must be reconciled at freeze time.
 
@@ -40,16 +40,16 @@ from dataclasses import dataclass
 from typing import Any
 
 from provendoc.core.scenario.resolver import (
-LABEL_ACADEMIC_PAPER,
-LABEL_ANNOUNCEMENT,
-LABEL_CONTRACT,
-LABEL_EMAIL,
-LABEL_EXAM,
-LABEL_GENERAL_PROSE,
-LABEL_GOVERNMENT_DOCUMENT,
-LABEL_INVOICE,
-LABEL_MEDICAL_REPORT,
-LABEL_TECH_STANDARD,
+    LABEL_ACADEMIC_PAPER,
+    LABEL_ANNOUNCEMENT,
+    LABEL_CONTRACT,
+    LABEL_EMAIL,
+    LABEL_EXAM,
+    LABEL_GENERAL_PROSE,
+    LABEL_GOVERNMENT_DOCUMENT,
+    LABEL_INVOICE,
+    LABEL_MEDICAL_REPORT,
+    LABEL_TECH_STANDARD,
 )
 
 _log = logging.getLogger(__name__)
@@ -213,11 +213,16 @@ FRAMEWORKS: dict[str, ScenarioFramework] = {
         cleaning_profile="standard",
         representation_profile="narrative_default",
         rse_profile="",
-        scenario_chain="",
-        notes="label-only for now; v7 marker + resolver v6 eligible "
-              "(2026-11-11, samr 376-file calibration); no extraction "
-              "chain yet — chapter/article hierarchy ledger is the "
-              "first candidate",
+        scenario_chain="government_document_scenario",
+        notes="v1 chain landed 2026-11-14 — structure-fact ledger: "
+              "G1 条文层级 (章/条/cn-section lines with verbatim "
+              "numerals, parsed ordinals, gist brackets, sequence "
+              "anomaly markers) + G2 公文块 (gazette numbers, "
+              "main-recipient lines, preamble openings, drafting-"
+              "statement headings, consultative-draft annotations, "
+              "effective clauses); shape-based ledger (quoted "
+              "article runs included); no article-aware chunking in "
+              "v1; marker family stays calibration-frozen",
     ),
     # announcement: v1 label + convention observation (特此公告
     # closing markers etc.); no chain yet.
@@ -335,6 +340,11 @@ def attach_scenario_chain(document: Any) -> None:
             attach_tech_standard_scenario,
         )
         attach_tech_standard_scenario(document)
+    elif framework.scenario_chain == "government_document_scenario":
+        from provendoc.core.scenario.government_document_scenario_dqr import (
+            attach_government_document_scenario,
+        )
+        attach_government_document_scenario(document)
     # any other registered chain key is a registry/code mismatch —
     # recorded honestly by leaving the metadata absent (absence is
     # not failure), never a silent wrong stamp.
@@ -453,7 +463,7 @@ def _stamp_understanding(document) -> None:
         interpretation = interpret_document(text, filename)
         if interpretation is not None:
             metadata["scenario_understanding"] = interpretation.to_dict()
-    except Exception as exc:  # noqa: BLE001 — 观测盖章绝不拖垮解析
+    except Exception as exc:  # noqa: BLE001 — observation stamps must never break parsing
         from provendoc.core.pipeline.pipeline_stamps import (
             record_degradation,
         )

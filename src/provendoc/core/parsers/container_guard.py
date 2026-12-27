@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Any, Dict
 
 GUARD_VERSION = "1.0"
-"""限额契约版本（语义变更时递增，同 PDFRuntimeLimits 纪律）。"""
+"""Limits contract version (bump on semantic change, same discipline as PDFRuntimeLimits)."""
 
 # ZIP general-purpose encryption flag bit (bit 0). Encrypted members are never
 # decrypted — only reported as evidence (register §68: decryption never happens
@@ -191,7 +191,7 @@ def check_zip_package_quietly(
     """
     try:
         return check_zip_package(file_path, limits)
-    except Exception:  # noqa: BLE001 — 守卫永不致命
+    except Exception:  # noqa: BLE001 — the guard is never fatal
         return None
 
 

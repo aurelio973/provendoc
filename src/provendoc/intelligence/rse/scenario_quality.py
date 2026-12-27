@@ -1,7 +1,7 @@
 """Scenario audit dimension (RSE, audit-class — observation without thresholds).
 
-Implements scenario_framework_prereg_v1 §3.1 (landed ahead of the
-freeze). Pure
+Implements scenario_framework_prereg_v1 §3.1 (landed ahead of freeze
+per the 2026-10-14 user directive "你先接吧 别冻结了"). Pure
 observation: these numbers describe how the L2 label layer behaves
 on a corpus — they are never gates and never feed the quality
 scores (a gate here would invite label tuning, the exact

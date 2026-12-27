@@ -43,7 +43,7 @@ INVARIANT_PROFILE_VERSION = "invariant_v1"
 # gate_v2: confirmed views now come from two sources (quality
 # issues + invariant red lines); aggregation unchanged.
 GATE_VERSION = "gate_v2"
-CAPABILITY_VERSION = "capability_v2"  # v2: evaluation status/trace 归层（capability_evaluation_block_prereg_v1）；v1 = 三覆盖 + provenance + limitations
+CAPABILITY_VERSION = "capability_v2"  # v2: evaluation block
 CANDIDATE_PROFILE_VERSION = "candidate_v1"
 
 # canonical switch completed; current is the target.
@@ -57,10 +57,10 @@ CANONICAL_TARGET = "invariant_profile"
 # invariants (0.30/0.15/0.35/0.20, sum 1).
 
 QUALITY_DIMENSIONS: Dict[str, float] = {
-    "structural_preservation": 0.30,        # ← hierarchy_preservation
-    "semantic_continuity": 0.15,            # ← discourse_locality
-    "granularity_appropriateness": 0.35,    # ← granularity_appropriateness
-    "boundary_cleanliness": 0.20,           # ← boundary_cleanliness
+    "structural_preservation": 0.30,        # <- hierarchy_preservation
+    "semantic_continuity": 0.15,            # <- discourse_locality
+    "granularity_appropriateness": 0.35,
+    "boundary_cleanliness": 0.20,
 }
 
 # invariant track name -> quality dimension (1:1 projection)
@@ -73,10 +73,10 @@ _INVARIANT_TO_QUALITY = {
 
 # Report-level dimension labels (rendering only)
 QUALITY_DIMENSION_LABELS = {
-    "structural_preservation": "结构保持",
-    "semantic_continuity": "语义连续",
-    "granularity_appropriateness": "粒度适切",
-    "boundary_cleanliness": "边界整洁",
+    "structural_preservation": "Structural Preservation",
+    "semantic_continuity": "Semantic Continuity",
+    "granularity_appropriateness": "Granularity Appropriateness",
+    "boundary_cleanliness": "Boundary Cleanliness",
 }
 
 # Dimension thresholds for band rendering.
@@ -112,7 +112,7 @@ GATE_RANK = {
     "passed": 0,
     "warned": 1,
     "blocked": 2,
-    "not_evaluated": 2,  # 无失败数据不能被奖励——与 blocked 同级（保守）
+    "not_evaluated": 2,  # no failure data is not rewarded
 }
 
 # Rule 1 (applicability exemption): failure mode -> structure
@@ -806,7 +806,7 @@ def _proposed_quality_profile(
         return build_proposed_profile(
             ledger, observations, policy_version=policy_version
         )
-    except Exception as exc:  # 旁路轨不拖垮主报告
+    except Exception as exc:  # must not break the main report
         return {
             "profile_version": "proposed_quality_profile_v1",
             "status": "error",
@@ -931,11 +931,11 @@ def build_re_report(
         rse_layer["structure_provenance"] = {
             **structure_provenance,
             "note": (
-                "declared=作者显式声明的结构 (markdown #/DOCX heading "
-                "样式/PDF 书签); inferred=parser 启发式猜测的结构 "
-                "(编号惯例/全大写/字体推断), 可能误判。invariant "
-                "hierarchy_preservation 对纯猜测结构施加中间档惩罚, "
-                "confidence 按 inferred_ratio 折扣评估可靠性。"
+                "declared=structure explicitly declared by the author (markdown #/DOCX heading "
+                "styles/PDF bookmarks); inferred=structure guessed by parser "
+                "heuristics (numbering conventions/all-caps/font inference), possibly wrong. The "
+                "hierarchy_preservation invariant applies a middle-tier penalty to purely guessed "
+                "structure, and confidence discounts reliability by inferred_ratio."
             ),
         }
 
@@ -950,20 +950,20 @@ def build_re_report(
         rse_layer["navigation_evidence"] = {
             **navigation_evidence,
             "note": (
-                "PDF 书签导航覆盖率 (证据事实, 不进分数): "
-                "heading_bookmark_coverage=被书签背书的标题占比; "
-                "bookmark_match_ratio=在正文找到对应标题块的书签占比。"
-                "书签是 PDF 包内嵌的作者声明结构 — 覆盖率高时 "
-                "structure_provenance.declared 的可信度更高。"
+                "PDF bookmark navigation coverage (evidentiary fact, not scored): "
+                "heading_bookmark_coverage=fraction of headings endorsed by bookmarks; "
+                "bookmark_match_ratio=fraction of bookmarks with a matching heading block "
+                "in the body text. Bookmarks are the author-declared structure embedded "
+                "in the PDF package — high coverage makes structure_provenance.declared more credible."
             ),
         }
 
     compatibility = {
         "status": "no_legacy_profile",
         "note": (
-            "rse_naming_spec_v1 批次③：旧六维生产线已删除，"
-            "narrative 域不再计算 legacy 视图；invariant_v1 是唯一"
-            "计分口径。"
+            "rse_naming_spec_v1 batch 3: the old six-dimension production line is deleted; "
+            "the narrative domain no longer computes legacy views; invariant_v1 is the "
+            "only scoring basis."
         ),
     }
 

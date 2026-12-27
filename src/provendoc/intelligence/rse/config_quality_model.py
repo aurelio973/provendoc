@@ -72,9 +72,9 @@ class _EntryFact:
     references: List[Dict[str, Any]]
     doc_index: int = 0
     derived: bool = False
-    """v1.1: 派生投影 entry（source_precision="line_only"）。
+    """v1.1: derived-projection entry (source_precision="line_only").
 
-    值与行号投影自父 entry（TOML 内联容器展开）。
+    Value and line number are projected from the parent entry (TOML inline-container expansion).
     """
 
 

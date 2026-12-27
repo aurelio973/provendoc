@@ -169,7 +169,7 @@ class ExcelParser(BaseParser):
                     build_carrier_facts(carrier_census)
                 )
         except Exception as exc:
-            error = f"读取失败：{exc}"
+            error = f"read failed: {exc}"
             spreadsheet = sc.build_workbook_contract(
                 source_kind=self.SOURCE_KIND,
                 file_name=Path(file_path).name,

@@ -26,18 +26,18 @@ import json
 import re
 from pathlib import Path
 
-try:  # 与 config/toml_parser 同款既有姿势
+try:  # same existing posture as config/toml_parser
     import tomllib  # noqa: F401  (Python >= 3.11)
 except ImportError:  # pragma: no cover
     import tomli as tomllib  # type: ignore[no-redef]
 
 import yaml
 
-# ── Capping discipline (aligned with the txt sensitive-signal/position registry precedent) ──────────
-_RAW_LIMIT = 16 * 1024          # front matter raw 字符上限
-_LOCATION_LIMIT = 20            # 行号/位置清单每类封顶
-_TABLE_ENTRY_LIMIT = 50         # 表格条目封顶
-_FM_JSON_PROBE_LINES = 64       # JSON front matter 探测行数上限
+# ── Capping discipline (aligned with the txt sensitive-signal/location-registration precedent) ──────────
+_RAW_LIMIT = 16 * 1024          # front matter raw character cap
+_LOCATION_LIMIT = 20            # per-category cap for line/location lists
+_TABLE_ENTRY_LIMIT = 50         # table-entry cap
+_FM_JSON_PROBE_LINES = 64       # JSON front matter probe line cap
 
 # ── Regexes (census-grade loose matching, counting only, no interpretation) ──────────────
 _RE_TASK_ITEM = re.compile(r"^\s*[-*+]\s+\[([ xX])\](?:\s|$)")
@@ -101,8 +101,8 @@ _RE_TOC_SINGLE = re.compile(r"\[\[\s*TOC\s*\]\]")
 _RE_TOC_ENTRY = re.compile(r"^\s*(?:[-*+]|\d+\.)\s")
 _FM_GENERATOR_KEYS = frozenset(
     {"generator", "generated_by", "generated", "generated_at"})
-_PROV_RAW_LIMIT = 200        # 证据原文截断上限 (prereg §2.2)
-_GEN_TOOL_TEXT_LIMIT = 80    # 工具名捕获保守截断
+_PROV_RAW_LIMIT = 200        # evidence raw-text truncation cap (prereg §2.2)
+_GEN_TOOL_TEXT_LIMIT = 80    # conservative truncation of captured tool names
 
 _KNOWN_RENDER_WORDS = frozenset(
     {"pagebreak", "toc", "more", "break", "stop"}
@@ -176,7 +176,7 @@ def _detect_front_matter(lines):
             loader = tomllib.loads
         try:
             data = loader(content)
-        except Exception as exc:  # 非法内容: 保留 raw, 不算解析失败
+        except Exception as exc:  # illegal content: keep raw, not counted as a parse failure
             return _fm_result(style, "parse_error", 1, end + 1,
                               content, raw, str(exc)[:200])
         keys = list(data.keys()) if isinstance(data, dict) else None
@@ -257,7 +257,7 @@ def _delimiter_alignments(line):
 def _is_table_delimiter(line):
     stripped = line.strip()
     if "|" not in stripped:
-        return False  # 纯 --- 是分隔线/underline, 不是表格
+        return False  # a bare --- is a divider/underline, not a table
     return bool(_RE_TABLE_DELIM.match(stripped))
 
 
@@ -278,7 +278,7 @@ def _collect_tables(lines, excluded):
             continue
         if i + 1 >= n:
             break
-        next_line = lines[i + 1]  # 行号 i+2
+        next_line = lines[i + 1]  # line number i+2
         if _is_table_delimiter(next_line) and (i + 2) not in excluded:
             if len(entries) >= _TABLE_ENTRY_LIMIT:
                 truncated = True
@@ -309,7 +309,7 @@ def _collect_tables(lines, excluded):
             entries.append({
                 "index": len(entries),
                 "line_start": line_no,
-                "line_end": j,  # 1-based: 最后一个体行号 (无体行 = 分隔行)
+                "line_end": j,  # 1-based: last body-row line number (no body rows = the delimiter row)
                 "header_cols": header_cols,
                 "delimiter_cols": delim_cols,
                 "max_cols": max_cols,
@@ -594,7 +594,7 @@ def _collect_html_comments(lines, excluded, fenced):
         if any(ln in fenced for ln in range(start_line, end_line + 1)):
             in_code_blocks += 1
             continue
-        if start_line in excluded:  # front matter 域: 非正文事实
+        if start_line in excluded:  # front matter domain: not a body fact
             continue
         count += 1
         if len(samples) < _LOCATION_LIMIT:
@@ -671,7 +671,7 @@ def _collect_generation_provenance(metadata, lines, excluded, fenced):
         if any(ln in fenced for ln in range(start_line, end_line + 1)):
             in_code_blocks += 1
             continue
-        if start_line in excluded:  # front matter 域: 非正文事实
+        if start_line in excluded:  # front matter domain: not a body fact
             continue
         bm = _RE_GEN_BANNER_PHRASE.search(m.group(1))
         if not bm:
@@ -816,8 +816,8 @@ def _collect_syntax_profile(metadata, lines, excluded):
         },
         "profile": ext_profile,
         "profile_source": profile_source,
-        "note": "profile 是登记事实不是判定承诺；"
-        "未做 JSX/chunk 语义解析，仅登记 profile 事实",
+        "note": "profile is a registered fact, not a judgmental commitment; "
+        "no JSX/chunk semantic parsing — only profile facts are registered",
     }
 
 
@@ -845,9 +845,9 @@ def _collect_merge_conflicts(lines, excluded, fenced):
             in_code_blocks += 1
             continue
         if idx in excluded:
-            continue  # front matter 排除域: 不是正文事实
+            continue  # front matter exclusion domain: not a body fact
         if m_open:
-            if current is not None:  # 前一块无 close 被新 open 打断
+            if current is not None:  # the previous block, lacking a close, is interrupted by a new open
                 current["balanced"] = False
                 if len(entries) < _LOCATION_LIMIT:
                     entries.append(current)
@@ -879,7 +879,7 @@ def _collect_merge_conflicts(lines, excluded, fenced):
                 current = None
             else:
                 unbalanced += 1
-    if current is not None:  # EOF 无 close
+    if current is not None:  # EOF with no close
         current["balanced"] = False
         if len(entries) < _LOCATION_LIMIT:
             entries.append(current)
@@ -967,7 +967,7 @@ def collect_markdown_structure_facts(text, metadata):
             metadata["front_matter"] = fm
         elif fm:
             metadata["front_matter"] = fm
-    except Exception as exc:  # pragma: no cover - 防御
+    except Exception as exc:  # pragma: no cover - defensive
         metadata["markdown_structure_error"] = f"front_matter: {exc}"
 
     for name, fn, args in (
@@ -990,13 +990,13 @@ def collect_markdown_structure_facts(text, metadata):
             facts = fn(*args)
             if facts:
                 metadata[name] = facts
-        except Exception as exc:  # 子 census 失败不拖垮整篇
+        except Exception as exc:  # a sub-census failure never sinks the whole document
             metadata["markdown_structure_error"] = f"{name}: {exc}"
 
     # The derived view is always written (including the exception path: markdown_structure_error is already counted in reasons)
     try:
         metadata["markdown_parse_status"] = derive_markdown_parse_status(metadata)
-    except Exception as exc:  # pragma: no cover - 防御
+    except Exception as exc:  # pragma: no cover - defensive
         metadata["markdown_parse_status"] = {
             "status": "partial", "reasons": ["markdown_structure_error"],
         }

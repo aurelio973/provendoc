@@ -7,6 +7,7 @@ from provendoc.core.structure.document_tree import (
 )
 from provendoc.core.structure.heading_patterns import (
     _ASCII_ART_CONTENT_RE,
+    repair_hash_marker,
 )
 
 # Leading section number of a markdown heading ("2." / "2.6" / "1.1.1." /
@@ -370,7 +371,7 @@ class StructureAnalyzer:
 
         if not candidates:
             for offset, line in enumerate(text.splitlines()):
-                stripped = line.strip()
+                stripped = repair_hash_marker(line.strip())
                 if not stripped:
                     continue
                 match = re.match(cls._HEADING_RE_FALLBACK, stripped)

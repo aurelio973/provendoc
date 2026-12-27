@@ -227,7 +227,7 @@ class SemanticCleaner:
                         original_text=original_text,
                         decision="preserved",
                         semantics=BlankLineSemantics.STRUCTURAL,
-                        reason="首尾空行按配置保留（conservative 策略）",
+                        reason="leading/trailing blanks kept per configuration (conservative)",
                         confidence="high",
                     )
                 return CleaningDecision(
@@ -235,7 +235,7 @@ class SemanticCleaner:
                     original_text=original_text,
                     decision="removed",
                     semantics=BlankLineSemantics.ARTIFACT,
-                    reason="首尾空白行无语义价值（conservative 策略）",
+                    reason="leading/trailing blank lines carry no semantics (conservative)",
                     confidence="high",
                 )
 
@@ -247,7 +247,7 @@ class SemanticCleaner:
                     original_text=original_text,
                     decision="preserved",
                     semantics=BlankLineSemantics.DISCOURSE,
-                    reason="列表项之间的空行是话语标记，保留",
+                    reason="blank line between list items is a discourse marker, kept",
                     confidence="high",
                 )
             if self._is_between_code_blocks(context_before, context_after):
@@ -256,7 +256,7 @@ class SemanticCleaner:
                     original_text=original_text,
                     decision="preserved",
                     semantics=BlankLineSemantics.STRUCTURAL,
-                    reason="代码块之间的空行是结构分隔，保留",
+                    reason="blank line between code blocks is a structural separator, kept",
                     confidence="high",
                 )
 
@@ -270,9 +270,10 @@ class SemanticCleaner:
                     decision="collapsed",
                     semantics=BlankLineSemantics.STRUCTURAL,
                     reason=(
-                        f"连续 {length} 个空行超出 "
+                        f"{length} consecutive blanks exceed "
                         f"max_consecutive_blanks={self.max_consecutive_blanks}"
-                        "，折叠为单个空行（conservative 策略：保留段落边界）"
+                        ", collapsed to a single blank line (conservative: "
+                        "paragraph boundary kept)"
                     ),
                     confidence="high",
                 )
@@ -284,7 +285,7 @@ class SemanticCleaner:
                 original_text=original_text,
                 decision="preserved",
                 semantics=BlankLineSemantics.STRUCTURAL,
-                reason="段落分隔空行保留（conservative 策略：只清理明显 artifact）",
+                reason="paragraph-separator blank kept (conservative: only obvious artifacts are cleaned)",
                 confidence="high",
             )
 
@@ -301,7 +302,7 @@ class SemanticCleaner:
                         original_text=original_text,
                         decision="preserved",
                         semantics=BlankLineSemantics.STRUCTURAL,
-                        reason="首尾空行按配置保留",
+                        reason="leading/trailing blanks kept per configuration",
                         confidence="high",
                     )
                 return CleaningDecision(
@@ -309,7 +310,7 @@ class SemanticCleaner:
                     original_text=original_text,
                     decision="removed",
                     semantics=BlankLineSemantics.ARTIFACT,
-                    reason="首尾空白行无语义价值",
+                    reason="leading/trailing blank lines carry no semantics",
                     confidence="high",
                 )
 
@@ -321,7 +322,7 @@ class SemanticCleaner:
                     original_text=original_text,
                     decision="preserved",
                     semantics=BlankLineSemantics.DISCOURSE,
-                    reason="列表项之间的空行是话语标记，保留",
+                    reason="blank line between list items is a discourse marker, kept",
                     confidence="high",
                 )
 
@@ -331,7 +332,7 @@ class SemanticCleaner:
                     original_text=original_text,
                     decision="preserved",
                     semantics=BlankLineSemantics.STRUCTURAL,
-                    reason="代码块之间的空行是结构分隔，保留",
+                    reason="blank line between code blocks is a structural separator, kept",
                     confidence="high",
                 )
 
@@ -343,7 +344,7 @@ class SemanticCleaner:
                     original_text=original_text,
                     decision="collapsed",
                     semantics=BlankLineSemantics.STRUCTURAL,
-                    reason=f"连续 {length} 个空行，折叠为单个空行（段落边界契约：下游按 \\n\\n 切段）",
+                    reason=f"{length} consecutive blanks collapsed to a single blank line (paragraph-boundary contract: downstream splits on \\n\\n)",
                     confidence="high",
                 )
 
@@ -357,7 +358,7 @@ class SemanticCleaner:
                 original_text=original_text,
                 decision="collapsed",
                 semantics=BlankLineSemantics.STRUCTURAL,
-                reason="段落分隔空行折叠为单个空行（standard 策略：下游按 \\n\\n 切段）",
+                reason="paragraph-separator blank collapsed to a single blank line (standard: downstream splits on \\n\\n)",
                 confidence="high",
             )
 
@@ -376,7 +377,7 @@ class SemanticCleaner:
                         original_text=original_text,
                         decision="preserved",
                         semantics=BlankLineSemantics.STRUCTURAL,
-                        reason="首尾空行按配置保留",
+                        reason="leading/trailing blanks kept per configuration",
                         confidence="high",
                     )
                 return CleaningDecision(
@@ -384,7 +385,7 @@ class SemanticCleaner:
                     original_text=original_text,
                     decision="removed",
                     semantics=BlankLineSemantics.ARTIFACT,
-                    reason="首尾空白行无语义价值",
+                    reason="leading/trailing blank lines carry no semantics",
                     confidence="high",
                 )
 
@@ -396,7 +397,7 @@ class SemanticCleaner:
                     original_text=original_text,
                     decision="removed",
                     semantics=BlankLineSemantics.ARTIFACT,
-                    reason=f"连续 {length} 个空行，全部移除",
+                    reason=f"{length} consecutive blanks, all removed",
                     confidence="high",
                 )
 
@@ -408,7 +409,7 @@ class SemanticCleaner:
                     original_text=original_text,
                     decision="preserved",
                     semantics=BlankLineSemantics.DISCOURSE,
-                    reason="前后都是短行，空行可能是列表/标题分隔，保留",
+                    reason="short lines on both sides; blank may separate list items/headings, kept",
                     confidence="medium",
                 )
 
@@ -420,7 +421,7 @@ class SemanticCleaner:
                     original_text=original_text,
                     decision="preserved",
                     semantics=BlankLineSemantics.STRUCTURAL,
-                    reason="前后都是长段落，空行是段落分隔，保留",
+                    reason="long paragraphs on both sides; blank is a paragraph separator, kept",
                     confidence="medium",
                 )
 
@@ -430,7 +431,7 @@ class SemanticCleaner:
                 original_text=original_text,
                 decision="removed",
                 semantics=BlankLineSemantics.ARTIFACT,
-                reason="激进策略：不确定语义的空行清理",
+                reason="aggressive: blanks of unclear semantics removed",
                 confidence="low",
             )
 
@@ -440,7 +441,7 @@ class SemanticCleaner:
             original_text=original_text,
             decision="preserved",
             semantics=BlankLineSemantics.PRESERVATION_CANDIDATE,
-            reason="默认保留",
+            reason="kept by default",
             confidence="low",
         )
 

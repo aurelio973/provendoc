@@ -36,6 +36,76 @@ class OCRBackendUnavailable(RuntimeError):
 DEFAULT_OCR_LANGUAGE = "eng"
 """Fallback language string when no better option is resolvable locally."""
 
+# In-repo ``.tessdata`` tier for SDK-default OCR settings (same anchoring
+# rule as ``image_parser._REPO_TESSDATA``: walking up from this file reaches
+# the repo root in the src layout; in an installed copy the directory does
+# not exist and the chain falls through to the system tier).
+_REPO_TESSDATA = Path(__file__).resolve().parents[7] / ".tessdata"
+
+
+def _usable_tessdata(candidate: str | Path | None) -> Path | None:
+    """Return ``candidate`` when it is a directory holding traineddata."""
+    if not candidate:
+        return None
+    try:
+        path = Path(str(candidate))
+        if path.is_dir() and any(path.glob("*.traineddata")):
+            return path
+    except OSError:
+        return None
+    return None
+
+
+def default_ocr_settings(
+    language: str | None = None,
+    tessdata: str | Path | None = None,
+) -> tuple[str, str | None]:
+    """Fill in SDK-default OCR ``(language, tessdata)`` for partial args.
+
+    Motivation: ``PdfParser`` used to default to ``ocr_language="eng"`` with
+    no tessdata discovery, so a *Chinese scan* went through Tesseract with
+    the English model and silently returned Latin-looking noise — the exact
+    silent degradation this module's own ``_has_traineddata`` docstring
+    calls worse than a hard error.  Defaults now follow the image-route
+    chain: explicit > in-repo ``.tessdata`` > system resolution, and the
+    language widens to ``chi_sim`` only when that model physically exists
+    (machines without the pack keep the historical ``eng`` behaviour).
+
+    The resolution is capability-gated, not assumed: the final pair goes
+    through ``resolve_ocr_language`` so a language whose model is missing
+    from the resolved tessdata is narrowed with an explicit downgrade fact
+    instead of producing garbage.
+
+    Precedence: an explicit ``language`` with ``tessdata=None`` is passed
+    through verbatim — ``None`` there means "PyMuPDF resolves the
+    directory later" (the historical contract), and second-guessing it
+    would silently rewrite an explicit request.  Discovery runs only for
+    bare-default construction (both arguments unset) or when a tessdata
+    directory is supplied.
+    """
+    if language is not None and tessdata is None:
+        return language, None
+    resolved_tessdata = _usable_tessdata(tessdata)
+    if resolved_tessdata is None:
+        resolved_tessdata = _usable_tessdata(_REPO_TESSDATA)
+    if resolved_tessdata is None:
+        try:
+            resolved_tessdata = _usable_tessdata(fitz.get_tessdata())
+        except Exception:
+            resolved_tessdata = None
+    requested = language
+    if requested is None:
+        requested = (
+            "chi_sim"
+            if resolved_tessdata is not None
+            and (resolved_tessdata / "chi_sim.traineddata").is_file()
+            else DEFAULT_OCR_LANGUAGE
+        )
+    effective, _downgraded = resolve_ocr_language(
+        requested, str(resolved_tessdata) if resolved_tessdata else None
+    )
+    return effective, (str(resolved_tessdata) if resolved_tessdata else None)
+
 
 def _has_traineddata(tessdata: str | Path | None, language: str) -> bool:
     """Return True when ``tessdata`` physically contains ``language``'s model.

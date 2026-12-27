@@ -80,7 +80,7 @@ def aggregate(files_groups: Dict[str, List[dict]]) -> Dict:
         global_rec = {
             "packaging_size_soft_limit": int(soft_med),
             "packaging_size_hard_limit": int(hard_med) if hard_med is not None else None,
-            "note": "写入 RunConfig 的建议值；category 间分歧大时考虑 per-type policy",
+            "note": "Suggested values for RunConfig; consider per-type policy if categories diverge significantly",
         }
 
     # Divergence detection: flag when category medians differ by > 40%

@@ -239,6 +239,15 @@ font-weight: 600; letter-spacing: .5px;
   overflow-x: auto; margin: 6px 0;
 }
 .md-view ul, .md-view ol { margin: 5px 0 5px 20px; color: #b8bcc6; }
+.md-view table { border-collapse: collapse; margin: 6px 0; }
+.md-view th, .md-view td {
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  color: #b8bcc6;
+  font-size: 12px;
+  text-align: left;
+}
+.md-view th { background: var(--panel-2); color: #d8dbe2; }
 .md-view blockquote {
   border-left: 2px solid var(--border); padding-left: 10px;
   color: var(--text-dim); margin: 6px 0;
@@ -372,32 +381,32 @@ overflow-x: auto; overflow-y: hidden;
     <div class="run-id" id="runId"></div>
   </div>
   <div class="hdr-stats">
-    <div class="hdr-stat"><div class="v" id="sFiles">-</div><div class="l">Files</div></div>
-    <div class="hdr-stat"><div class="v" id="sRate">-</div><div class="l">Success</div></div>
-    <div class="hdr-stat dimmed"><div class="v" id="sQuality">-</div><div class="l">Avg Quality</div></div>
-    <div class="hdr-stat"><div class="v" id="sOutliers">0</div><div class="l">Outliers</div></div>
-    <div class="hdr-stat"><div class="v" id="sAnno" style="cursor:pointer;" onclick="toggleAnnoMode()" title="点击切换边界标注模式">0</div><div class="l" id="sAnnoLabel" style="cursor:pointer;" onclick="toggleAnnoMode()">Anno</div></div>
+    <div class="hdr-stat"><div class="v" id="sFiles">-</div><div class="l" data-i18n="Files">Files</div></div>
+    <div class="hdr-stat"><div class="v" id="sRate">-</div><div class="l" data-i18n="Success">Success</div></div>
+    <div class="hdr-stat dimmed"><div class="v" id="sQuality">-</div><div class="l" data-i18n="Avg Quality">Avg Quality</div></div>
+    <div class="hdr-stat"><div class="v" id="sOutliers">0</div><div class="l" data-i18n="Outliers">Outliers</div></div>
+    <div class="hdr-stat"><div class="v" id="sAnno" style="cursor:pointer;" onclick="toggleAnnoMode()" data-i18n-title="Toggle boundary annotation mode" title="Toggle boundary annotation mode">0</div><div class="l" id="sAnnoLabel" style="cursor:pointer;" onclick="toggleAnnoMode()" data-i18n="Anno">Anno</div></div>
     <button class="btn ghost" id="langToggle" onclick="toggleLanguage()">中文</button>
-    <button class="btn ghost" onclick="resetLayout()" title="恢复默认面板尺寸">Reset layout</button>
-    <button class="btn ghost" onclick="exportAll()">Export</button>
+    <button class="btn ghost" onclick="resetLayout()" data-i18n-title="Restore default panel sizes" title="Restore default panel sizes"><span data-i18n="Reset layout">Reset layout</span></button>
+    <button class="btn ghost" onclick="exportAll()"><span data-i18n="Export">Export</span></button>
   </div>
 </header>
 
 <div class="main">
   <div class="col-files">
     <div class="col-head"><h3 data-i18n="Files">Files</h3><span class="nav-pos" id="fileCount"></span></div>
-    <input class="file-search" id="fileSearch" placeholder="搜索路径或文件名..." oninput="renderFileList()">
+    <input class="file-search" id="fileSearch" data-i18n-placeholder="Search path or filename..." placeholder="Search path or filename..." oninput="renderFileList()">
     <div class="file-toolbar">
-      <select class="file-select" id="fileDomain" aria-label="按领域筛选" onchange="setDomainFilter(this.value)"></select>
-      <select class="file-select" id="fileSort" aria-label="文件排序" onchange="setSort(this.value)">
-        <option value="default">原始顺序</option>
-        <option value="quality_asc">质量分从低到高</option>
-        <option value="outlier">优先异常项</option>
+<select class="file-select" id="fileDomain" data-i18n-aria-label="Filter by domain" aria-label="Filter by domain" onchange="setDomainFilter(this.value)"></select>
+<select class="file-select" id="fileSort" data-i18n-aria-label="Sort files" aria-label="Sort files" onchange="setSort(this.value)">
+        <option value="default" data-i18n="Original order">Original order</option>
+        <option value="quality_asc" data-i18n="Quality ascending">Quality ascending</option>
+        <option value="outlier" data-i18n="Outliers first">Outliers first</option>
       </select>
     </div>
     <div class="file-list" id="fileList"></div>
   </div>
-  <div class="resize-handle" id="filesResizer" role="separator" aria-label="调整文件列表宽度" title="拖动调整文件列表宽度"></div>
+  <div class="resize-handle" id="filesResizer" role="separator" data-i18n-aria-label="Resize file list width" aria-label="Resize file list width" data-i18n-title="Drag to resize file list width" title="Drag to resize file list width"></div>
 
   <div class="col-doc">
     <div class="col-head">
@@ -410,13 +419,14 @@ overflow-x: auto; overflow-y: hidden;
     </div>
     <div class="col-body"><div class="source-preview-notice" id="sourcePreviewNotice" style="display:none;"></div><div class="iv-legend" id="ivLegend" style="display:none;"></div><div class="doc-text" id="docText"></div></div>
   </div>
-  <div class="resize-handle" id="docResizer" role="separator" aria-label="调整原文与输出面板宽度" title="拖动调整原文与输出面板宽度"></div>
+  <div class="resize-handle" id="docResizer" role="separator" data-i18n-aria-label="Resize source and output panels" aria-label="Resize source and output panels" data-i18n-title="Drag to resize source/output widths" title="Drag to resize source/output widths"></div>
 
   <div class="col-output">
     <div class="col-head">
       <h3 data-i18n="Output Layer">Output Layer</h3>
       <div class="layer-tabs" id="layerTabs">
         <div class="layer-tab active" data-layer="raw" data-i18n="raw" onclick="setLayer('raw')">raw</div>
+        <div class="layer-tab" data-layer="cleaning" data-i18n="cleaning" onclick="setLayer('cleaning')">cleaning</div>
         <div class="layer-tab" data-layer="representation" data-i18n="representation" onclick="setLayer('representation')">representation</div>
         <div class="layer-tab" data-layer="markdown" data-i18n="markdown" onclick="setLayer('markdown')">markdown</div>
         <div class="layer-tab" data-layer="evaluation" data-i18n="evaluation" onclick="setLayer('evaluation')">evaluation</div>
@@ -428,32 +438,32 @@ overflow-x: auto; overflow-y: hidden;
   </div>
 </div>
 
-<section class="analysis-drawer" id="analysisDrawer" aria-label="运行分析">
+<section class="analysis-drawer" id="analysisDrawer" data-i18n-aria-label="Run analysis" aria-label="Run analysis">
   <button class="analysis-toggle" id="analysisToggle" type="button" onclick="toggleAnalysisDrawer()" aria-expanded="false">
     <span class="chevron" id="analysisChevron">›</span>
     <span class="title" data-i18n="Run analysis">Run analysis</span>
-    <span class="hint">质量诊断、优化建议和统计图表</span>
-    <span class="state" id="analysisState">展开</span>
+    <span class="hint" data-i18n="Quality diagnostics, optimization advice, and charts">Quality diagnostics, optimization advice, and charts</span>
+    <span class="state" id="analysisState" data-i18n="Expand">Expand</span>
   </button>
   <div class="analysis-content" id="analysisContent">
-    <div class="analysis-resizer" id="analysisResizer" role="separator" aria-label="调整运行分析面板高度" title="拖动调整分析面板高度"></div>
+    <div class="analysis-resizer" id="analysisResizer" role="separator" data-i18n-aria-label="Resize analysis panel height" aria-label="Resize analysis panel height" data-i18n-title="Drag to resize analysis panel height" title="Drag to resize analysis panel height"></div>
     <div class="bottom" id="primaryBottom">
   <div class="bpanel" style="flex:0 0 260px;">
-    <div class="bpanel-head"><span>Corpus Tiers</span><span id="corpusHint" style="font-weight:400;text-transform:none;"></span></div>
+    <div class="bpanel-head"><span data-i18n="Corpus Tiers">Corpus Tiers</span><span id="corpusHint" style="font-weight:400;text-transform:none;"></span></div>
     <div class="bpanel-body">
       <div class="chart-wrap" style="height:160px;"><canvas id="corpusPie"></canvas></div>
       <div id="corpusLegend" style="margin-top:4px;"></div>
     </div>
   </div>
   <div class="bpanel" style="flex:0 0 440px;">
-    <div class="bpanel-head"><span>Quality · Scores</span><span id="dualHint" style="font-weight:400;text-transform:none;"></span></div>
+    <div class="bpanel-head"><span data-i18n="Quality · Scores">Quality · Scores</span><span id="dualHint" style="font-weight:400;text-transform:none;"></span></div>
     <div class="bpanel-body" id="dualBody">
       <div class="chart-wrap" style="height:200px;"><canvas id="radar"></canvas></div>
       <div id="dualBars" style="margin-top:6px;"></div>
     </div>
   </div>
   <div class="bpanel" style="flex:0 0 380px;">
-    <div class="bpanel-head"><span>Quality · Issues</span><span id="issuesHint" style="font-weight:400;text-transform:none;"></span></div>
+    <div class="bpanel-head"><span data-i18n="Quality · Issues">Quality · Issues</span><span id="issuesHint" style="font-weight:400;text-transform:none;"></span></div>
     <div class="bpanel-body" id="issuesBody"></div>
   </div>
   <div class="bpanel" id="warningTieringPanel" style="display:none;flex:0 0 380px;">
@@ -461,11 +471,11 @@ overflow-x: auto; overflow-y: hidden;
     <div class="bpanel-body" id="tieringBody" style="font-size:10px;line-height:1.6;"></div>
   </div>
   <div class="bpanel">
-    <div class="bpanel-head"><span>Optimization</span><span id="optHint" style="font-weight:400;text-transform:none;"></span></div>
+    <div class="bpanel-head"><span data-i18n="Optimization">Optimization</span><span id="optHint" style="font-weight:400;text-transform:none;"></span></div>
     <div class="bpanel-body" id="optBody"></div>
   </div>
   <div class="bpanel" id="annoPanel" style="display:none;">
-    <div class="bpanel-head"><span>Boundary Annotations</span><span id="annoHint" style="font-weight:400;text-transform:none;"></span></div>
+    <div class="bpanel-head"><span data-i18n="Boundary Annotations">Boundary Annotations</span><span id="annoHint" style="font-weight:400;text-transform:none;"></span></div>
     <div class="bpanel-body" id="annoBody"></div>
   </div>
   <div class="bpanel" id="archivePanel" style="display:none;flex:0 0 340px;">
@@ -477,25 +487,25 @@ overflow-x: auto; overflow-y: hidden;
 <!-- Run-level statistics are secondary to the file-reading workflow. -->
 <div class="bottom" id="qualityAnalysisPanel" style="display:none;">
   <div class="bpanel" style="flex:0 0 320px;">
-    <div class="bpanel-head"><span>Quality Score Distribution</span></div>
+    <div class="bpanel-head"><span data-i18n="Quality Score Distribution">Quality Score Distribution</span></div>
     <div class="bpanel-body">
       <div class="chart-wrap" style="height:180px;"><canvas id="qualityDistChart"></canvas></div>
     </div>
   </div>
   <div class="bpanel" style="flex:0 0 320px;">
-    <div class="bpanel-head"><span>Dimension Correlation</span></div>
+    <div class="bpanel-head"><span data-i18n="Dimension Correlation">Dimension Correlation</span></div>
     <div class="bpanel-body">
       <div class="chart-wrap" style="height:180px;"><canvas id="dimCorrChart"></canvas></div>
     </div>
   </div>
   <div class="bpanel" style="flex:0 0 320px;">
-    <div class="bpanel-head"><span>Human Correlation</span></div>
+    <div class="bpanel-head"><span data-i18n="Human Correlation">Human Correlation</span></div>
     <div class="bpanel-body">
       <div class="chart-wrap" style="height:180px;"><canvas id="humanCorrChart"></canvas></div>
     </div>
   </div>
   <div class="bpanel">
-    <div class="bpanel-head"><span>Analysis Summary</span></div>
+    <div class="bpanel-head"><span data-i18n="Analysis Summary">Analysis Summary</span></div>
     <div class="bpanel-body" id="qualitySummaryBody" style="font-size:10px;color:var(--text-dim);line-height:1.6;"></div>
   </div>
 </div>
@@ -509,16 +519,38 @@ const RUN_DATA = __RUN_DATA__;
 let UI_LANG = 'en';
 try { UI_LANG = localStorage.getItem('provendoc_report_lang') || localStorage.getItem('omni_report_lang') || 'en'; } catch (e) {}
 const UI_TEXT = {
-  en: { 'Representation Observability':'Representation Observability', 'Files':'Files', 'Source Document':'Source Document', 'Output Layer':'Output Layer', 'Run analysis':'Run analysis', 'Reset layout':'Reset layout', 'Export':'Export', 'Expand':'Expand', 'Collapse':'Collapse', 'raw':'raw', 'representation':'representation', 'markdown':'markdown', 'evaluation':'evaluation', 'optimization':'optimization', 'debug':'debug', 'No file selected':'No file selected', 'Parsed Content':'Parsed Content', 'Document Quality Report (DQR)':'Document Quality Report (DQR)', 'Input quality':'Input quality', 'Detected issues':'Detected issues', 'No DQR issues detected':'No DQR issues detected', 'Cleaning Snapshot':'Cleaning Snapshot', 'Cleaned Document':'Cleaned Document', 'Representation Views':'Representation Views', 'Quality Findings':'Quality Findings', 'Diagnostic Context':'Diagnostic Context', 'Optimization Overview':'Optimization Overview', 'Debug Overview':'Debug Overview', 'Pipeline Timing':'Pipeline Timing', 'Effective Configuration':'Effective Configuration', 'Alerts':'Alerts', 'Recommended Policy':'Recommended Policy', 'Best Result by Category':'Best Result by Category', 'Not applicable':'Not applicable', 'Confidence factors':'Confidence factors', 'Interpretation':'Interpretation', 'Limit':'Limit', 'Overall diagnostic':'Overall diagnostic', 'No quality issues detected for this doc':'No quality issues detected for this doc', 'Open complete evaluation JSON':'Open complete evaluation JSON', 'Open complete raw JSON':'open complete raw JSON', 'Open representation JSON':'open representation JSON', 'Open per-file debug JSON':'open per-file debug JSON', 'Archive Expansion':'Archive Expansion' },
-  zh: { 'Representation Observability':'表征可观测性', 'Files':'文件', 'Source Document':'源文档', 'Output Layer':'输出层', 'Run analysis':'运行分析', 'Reset layout':'重置布局', 'Export':'导出', 'Expand':'展开', 'Collapse':'收起', 'raw':'原始内容', 'representation':'表征', 'markdown':'Markdown', 'evaluation':'评估', 'optimization':'优化', 'debug':'调试', 'No file selected':'未选择文件', 'Parsed Content':'解析后内容', 'Document Quality Report (DQR)':'文档质量报告（DQR）', 'Input quality':'输入质量', 'Detected issues':'发现问题', 'No DQR issues detected':'未发现 DQR 问题', 'Cleaning Snapshot':'清理摘要', 'Cleaned Document':'清理后文档', 'Representation Views':'表征视图', 'Quality Findings':'质量诊断发现', 'Diagnostic Context':'诊断上下文', 'Optimization Overview':'优化概览', 'Debug Overview':'调试概览', 'Pipeline Timing':'管线耗时', 'Effective Configuration':'实际生效配置', 'Alerts':'告警', 'Recommended Policy':'推荐策略', 'Best Result by Category':'各类别最佳结果', 'Not applicable':'不适用', 'Confidence factors':'置信度因素', 'Interpretation':'指标说明', 'Limit':'使用限制', 'Overall diagnostic':'整体诊断', 'No quality issues detected for this doc':'此文档未发现质量问题', 'Open complete evaluation JSON':'打开完整 evaluation JSON', 'Open complete raw JSON':'打开完整 raw JSON', 'Open representation JSON':'打开表征 JSON', 'Open per-file debug JSON':'打开单文件 debug JSON', 'Archive Expansion':'压缩包展开', 'Warning Tiering':'警告分级' }
+  en: { 'Representation Observability':'Representation Observability', 'Files':'Files', 'Source Document':'Source Document', 'Output Layer':'Output Layer', 'Run analysis':'Run analysis', 'Reset layout':'Reset layout', 'Export':'Export', 'Expand':'Expand', 'Collapse':'Collapse', 'raw':'raw', 'cleaning':'cleaning', 'representation':'representation', 'markdown':'markdown', 'evaluation':'evaluation', 'optimization':'optimization', 'debug':'debug', 'No file selected':'No file selected', 'Parsed Content':'Parsed Content', 'Document Quality Report (DQR)':'Document Quality Report (DQR)', 'Input quality':'Input quality', 'Detected issues':'Detected issues', 'No DQR issues detected':'No DQR issues detected', 'Cleaning Snapshot':'Cleaning Snapshot', 'Cleaned Document':'Cleaned Document', 'Representation Views':'Representation Views', 'Quality Findings':'Quality Findings', 'Diagnostic Context':'Diagnostic Context', 'Optimization Overview':'Optimization Overview', 'Debug Overview':'Debug Overview', 'Pipeline Timing':'Pipeline Timing', 'Effective Configuration':'Effective Configuration', 'Alerts':'Alerts', 'Recommended Policy':'Recommended Policy', 'Best Result by Category':'Best Result by Category', 'Not applicable':'Not applicable', 'Confidence factors':'Confidence factors', 'Interpretation':'Interpretation', 'Limit':'Limit', 'Overall diagnostic':'Overall diagnostic', 'No quality issues detected for this doc':'No quality issues detected for this doc', 'Open complete evaluation JSON':'Open complete evaluation JSON', 'Open complete raw JSON':'open complete raw JSON', 'Open representation JSON':'open representation JSON', 'Open per-file debug JSON':'open per-file debug JSON', 'Archive Expansion':'Archive Expansion', 'Warning Tiering':'Warning Tiering', 'Success':'Success', 'Avg Quality':'Avg Quality', 'Outliers':'Outliers', 'Anno':'Anno', 'Corpus Tiers':'Corpus Tiers', 'Quality · Scores':'Quality · Scores', 'Quality · Issues':'Quality · Issues', 'Optimization':'Optimization', 'Boundary Annotations':'Boundary Annotations', 'Quality Score Distribution':'Quality Score Distribution', 'Dimension Correlation':'Dimension Correlation', 'Human Correlation':'Human Correlation', 'Analysis Summary':'Analysis Summary', 'No markdown output for this file.':'No markdown output for this file.', 'No representation data embedded for this file.':'No representation data embedded for this file.', 'No optimization summary for this run.':'No optimization summary for this run.', 'Optimization did not complete':'Optimization did not complete', 'No raw artifact for this file.':'No raw artifact for this file.', 'No cleaning data embedded for this file.':'No cleaning data embedded for this file.', 'No DQR payload was generated for this input.':'No DQR payload was generated for this input.', 'Debug capture was not enabled for this run.':'Debug capture was not enabled for this run.', 'No stage timing recorded.':'No stage timing recorded.', 'No significant coherence valleys detected.':'No significant coherence valleys detected.', 'No debug alerts recorded':'No debug alerts recorded', 'No human evaluation data':'No human evaluation data', 'per category (best vs baseline)':'per category (best vs baseline)', 'The debug artifact is available as a file but could not be summarized here.':'The debug artifact is available as a file but could not be summarized here.', 'RE gate state':'RE gate state', 'Input quality findings (DQR)':'Input quality findings (DQR)', 'Debug Overview':'Debug Overview', 'gate':'gate', 'score':'score', 'chunks':'chunks', 'quality_profile':'quality_profile', 'null dimensions':'null dimensions', 'no data':'no data', 'no previous run for drift diff':'no previous run for drift diff', 'no file':'no file', 'no filtered quality':'no filtered quality', 'Parse Failed':'Parse Failed', 'Input Quality':'Input Quality', 'File':'File', 'Overall':'Overall', 'Filtered':'Filtered', 'Dimensions':'Dimensions', 'Filt. Conf.':'Filt. Conf.', 'DEFAULT':'DEFAULT', 'skipped:':'skipped:', 'Current Packaging':'Current Packaging', 'units':'units', 'avg size (chars)':'avg size (chars)', 'over hard':'over hard', 'tiny chunks':'tiny chunks', 'Original order':'Original order', 'Quality ascending':'Quality ascending', 'Outliers first':'Outliers first', 'Quality diagnostics, optimization advice, and charts':'Quality diagnostics, optimization advice, and charts', 'oversized':'oversized', 'clear':'clear', 'truncated':'truncated' },
+  zh: { 'Representation Observability':'分块可观测性', 'Files':'文件', 'Source Document':'源文档', 'Output Layer':'输出层', 'Run analysis':'运行分析', 'Reset layout':'重置布局', 'Export':'导出', 'Expand':'展开', 'Collapse':'收起', 'raw':'原始内容', 'cleaning':'清洗', 'representation':'分块', 'markdown':'Markdown', 'evaluation':'评估', 'optimization':'优化', 'debug':'运行详情', 'No file selected':'未选择文件', 'Parsed Content':'解析后内容', 'Document Quality Report (DQR)':'文档质量报告（DQR）', 'Input quality':'输入质量', 'Detected issues':'发现问题', 'No DQR issues detected':'未发现 DQR 问题', 'Cleaning Snapshot':'清理摘要', 'Cleaned Document':'清理后文档', 'Representation Views':'分块视图', 'Quality Findings':'质量诊断发现', 'Diagnostic Context':'诊断上下文', 'Optimization Overview':'优化概览', 'Debug Overview':'运行详情概览', 'Pipeline Timing':'管线耗时', 'Effective Configuration':'实际生效配置', 'Alerts':'告警', 'Recommended Policy':'推荐策略', 'Best Result by Category':'各类别最佳结果', 'Not applicable':'不适用', 'Confidence factors':'置信度因素', 'Interpretation':'指标说明', 'Limit':'使用限制', 'Overall diagnostic':'整体诊断', 'No quality issues detected for this doc':'此文档未发现质量问题', 'Open complete evaluation JSON':'打开完整 evaluation JSON', 'Open complete raw JSON':'打开完整 raw JSON', 'Open representation JSON':'打开分块 JSON', 'Open per-file debug JSON':'打开单文件 debug JSON', 'Archive Expansion':'压缩包展开', 'Warning Tiering':'警告分级', 'Success':'成功', 'Avg Quality':'平均质量', 'Outliers':'异常项', 'Anno':'标注', 'Corpus Tiers':'语料分层', 'Quality · Scores':'质量 · 分数', 'Quality · Issues':'质量 · 问题', 'Optimization':'优化', 'Boundary Annotations':'边界标注', 'Quality Score Distribution':'质量分分布', 'Dimension Correlation':'维度相关性', 'Human Correlation':'人工相关性', 'Analysis Summary':'分析摘要', 'No markdown output for this file.':'此文件无 Markdown 输出。', 'No representation data embedded for this file.':'此文件未嵌入分块数据。', 'No optimization summary for this run.':'本次运行无优化摘要。', 'Optimization did not complete':'优化未完成', 'No raw artifact for this file.':'此文件无原始工件。', 'No cleaning data embedded for this file.':'此文件无内嵌清洗数据。', 'No DQR payload was generated for this input.':'此输入未生成 DQR 数据。', 'Debug capture was not enabled for this run.':'本次运行未启用调试采集。', 'No stage timing recorded.':'未记录阶段耗时。', 'No significant coherence valleys detected.':'未检测到显著连贯度低谷。', 'No debug alerts recorded':'未触发任何阈值告警：解析层 warnings 为空，且 DQR 各维度均在阈值之上', 'No human evaluation data':'无人工评估数据', 'per category (best vs baseline)':'按类别（最佳 vs 基线）', 'The debug artifact is available as a file but could not be summarized here.':'调试工件已保存为文件，但无法在此汇总。', 'RE gate state':'RE 门控状态', 'Input quality findings (DQR)':'输入质量发现（DQR）', 'Debug Overview':'运行详情概览', 'gate':'门控', 'score':'分数', 'chunks':'分块数', 'quality_profile':'质量画像', 'null dimensions':'无值维度', 'no data':'无数据', 'no previous run for drift diff':'无上一次运行可比对漂移', 'no file':'无文件', 'no filtered quality':'无过滤后质量', 'Parse Failed':'解析失败', 'Input Quality':'输入质量', 'File':'文件', 'Overall':'整体', 'Filtered':'过滤后', 'Dimensions':'维度', 'Filt. Conf.':'过滤后置信度', 'DEFAULT':'默认', 'skipped:':'已跳过：', 'Current Packaging':'当前打包情况', 'units':'单元数', 'avg size (chars)':'平均长度（字符）', 'over hard':'超硬上限', 'tiny chunks':'碎片块', 'Original order':'原始顺序', 'Quality ascending':'质量分从低到高', 'Outliers first':'优先异常项', 'Quality diagnostics, optimization advice, and charts':'质量诊断、优化建议和统计图表', 'oversized':'超长', 'clear':'清除', 'truncated':'已截断' },
 };
 function tr(key) {
   return (UI_TEXT[UI_LANG] && UI_TEXT[UI_LANG][key]) || UI_TEXT.en[key] || key;
 }
 function translateStaticText() {
-  const map = UI_TEXT[UI_LANG] || UI_TEXT.en;
-  document.querySelectorAll('[data-i18n]').forEach(el => { const key = el.dataset.i18n; if (map[key] != null) el.textContent = map[key]; });
-  document.documentElement.lang = UI_LANG === 'en' ? 'en' : 'zh-CN';
+const map = UI_TEXT[UI_LANG] || UI_TEXT.en;
+document.querySelectorAll('[data-i18n]').forEach(el => { const key = el.dataset.i18n; if (map[key] != null) el.textContent = map[key]; });
+// 属性类文案：title / placeholder / aria-label（中文原文直接写在 data-i18n-* 的英文默认上，故只需重建映射）
+const ATTR_MAP_ZH = {
+  'Toggle boundary annotation mode': '点击切换边界标注模式',
+  'Restore default panel sizes': '恢复默认面板尺寸',
+  'Search path or filename...': '搜索路径或文件名...',
+  'Filter by domain': '按领域筛选',
+  'Sort files': '文件排序',
+  'Resize file list width': '调整文件列表宽度',
+  'Drag to resize file list width': '拖动调整文件列表宽度',
+  'Resize source and output panels': '调整原文与输出面板宽度',
+  'Drag to resize source/output widths': '拖动调整原文与输出面板宽度',
+  'Run analysis': '运行分析',
+  'Resize analysis panel height': '调整运行分析面板高度',
+  'Drag to resize analysis panel height': '拖动调整分析面板高度'
+};
+const attrMap = UI_LANG === 'zh' ? ATTR_MAP_ZH : null;
+[['data-i18n-title', 'title'], ['data-i18n-placeholder', 'placeholder'], ['data-i18n-aria-label', 'aria-label']].forEach(([attr, target]) => {
+  document.querySelectorAll('[' + attr + ']').forEach(el => {
+    const key = el.getAttribute(attr);
+    el.setAttribute(target, attrMap ? (attrMap[key] || key) : key);
+  });
+});
+document.documentElement.lang = UI_LANG === 'en' ? 'en' : 'zh-CN';
 }
 function toggleLanguage() {
   UI_LANG = UI_LANG === 'en' ? 'zh' : 'en';
@@ -526,7 +558,12 @@ function toggleLanguage() {
   translateStaticText();
   const toggle = document.getElementById('langToggle');
   if (toggle) toggle.textContent = UI_LANG === 'en' ? '中文' : 'EN';
+  renderDomainFilters();
+  renderCorpusPie();
+  renderQualityAnalysis();
+  renderWarningTiering();
   renderOutput();
+  renderBottom();
   renderFileList();
   renderArchivePanel();
 }
@@ -558,6 +595,188 @@ const ANNO_KEY = 'provendoc_boundary_annos_' + RUN_DATA.run_id;
 // ===================== Precompute: per-dimension outliers =====================
 // 计算每个文件在每个维度上相对于语料的 z-score
 const DIM_STATS = {};  // {dim: {mean, std, p5, p95}}
+// 维度标签由 Python 端注入（中文），英文模式需本地映射，否则切到英文仍显示中文维度名
+// 告警文案由 Python 端各 parser 产出（纯英文），中文模式下做模板级翻译；未命中则原文照出
+const WARN_PATTERNS_ZH = [
+  [/^(\d+) invisible characters normalized(.*)$/i, (_, n, rest) => `${n} 个不可见字符已规范化${rest ? '（' + rest.trim().replace(/^\(|\)$/g, '') + '）' : ''}`],
+  [/^run of (\d+) repeated characters \(sample: (.+?)\)$/i, (_, n, s) => `${n} 个重复字符连续出现（样例：${s}）`],
+  [/^hidden unicode characters detected$/i, () => '检测到隐藏 Unicode 字符'],
+  [/^ansi escape sequences detected$/i, () => '检测到 ANSI 转义序列'],
+];
+function trWarn(msg) {
+  const raw = String(msg || '');
+  if (UI_LANG !== 'zh' || !raw) return raw;
+  // DQR 来源告警形如 "[DQR:structure_signals] no detectable structure — ..."，
+  // 由 provendoc_run 拼上前缀，维度名与消息体分别翻译。
+  const dqr = raw.match(/^\[DQR:([a-z0-9_]+)\]\s*(.*)$/i);
+  if (dqr) return `[输入质量 · ${dimLabel(dqr[1])}] ${dqrMsg(dqr[2])}`;
+  for (const [re, fn] of WARN_PATTERNS_ZH) {
+    const m = raw.match(re);
+    if (m) return fn.apply(null, m);
+  }
+  return raw;
+}
+const DIM_LABELS = RUN_DATA.dimension_labels || {};
+// DQR 维度（doc_quality.issues[].dimension）与 RSE 质量维度是两套命名，
+// 前者来自 DQR 评估器、后者来自质量不变量，都要能显示成中文。
+const DIM_LABELS_ZH_FALLBACK = {
+  structure_signals: '结构信号', content_density: '内容密度',
+  noise_level: '噪声水平', encoding_health: '编码健康',
+  structural_preservation: '结构保持', semantic_continuity: '语义连续',
+  granularity_appropriateness: '粒度适切', boundary_cleanliness: '边界整洁',
+};
+const DIM_LABELS_EN = {
+  structure_signals: 'Structure signals',
+  content_density: 'Content density',
+  noise_level: 'Noise level',
+  encoding_health: 'Encoding health',
+  structural_preservation: 'Structural preservation',
+  semantic_continuity: 'Semantic continuity',
+  granularity_appropriateness: 'Granularity fit',
+  boundary_cleanliness: 'Boundary cleanliness',
+};
+function dimLabel(dim) {
+  if (UI_LANG !== 'zh') return DIM_LABELS_EN[dim] || DIM_LABELS[dim] || String(dim || '').replaceAll('_', ' ');
+  return DIM_LABELS[dim] || DIM_LABELS_ZH_FALLBACK[dim] || DIM_LABELS_EN[dim] || String(dim || '').replaceAll('_', ' ');
+}
+// DQR issue message 由 Python 端产出（英文）；中文模式走这张表，未命中则原文照出
+const DQR_MSG_ZH = {
+  'no detectable structure — headings, tables, or enumerations not found': '无可识别的结构 — 未找到标题、表格或列表',
+  'noise artifacts in text — zero-width chars, ANSI escapes, or control chars': '文本含噪声伪影 — 零宽字符、ANSI 转义或控制字符',
+  'low content density — high symbol ratio or excessive empty lines': '内容密度偏低 — 符号占比过高或空行过多',
+  'text too short — insufficient content for meaningful evaluation': '文本过短 — 内容不足，难以有效评估',
+};
+function dqrMsg(msg) {
+  if (!msg) return '';
+  if (UI_LANG !== 'zh') return msg;
+  return DQR_MSG_ZH[String(msg).trim()] || msg;
+}
+// 语料 tier 标签由 Python 端注入（中文），英文模式需本地映射
+const TIER_LABELS_EN = {
+  normal_narrative: 'Normal narrative',
+  robustness: 'Robustness',
+  stress: 'Stress',
+  minimal: 'Minimal docs',
+};
+function tierLabel(tier, fallback) {
+  if (UI_LANG === 'zh') return fallback || tier;
+  return TIER_LABELS_EN[tier] || fallback || tier;
+}
+// snake_case 字段名 → 中文（cleaning_stats / quality_profile / config / DQR 维度）
+const KEY_LABELS_ZH = {
+  // cleaning stats
+  original_lines: '原始行数', cleaned_lines: '清理后行数',
+  blank_regions_found: '发现空行区间', blank_regions_collapsed: '合并空行区间',
+  blank_lines_removed: '移除空行数', lines_removed: '移除行数',
+  trailing_spaces_stripped: '去除行尾空格', zero_width_removed: '移除零宽字符',
+  ansi_escapes_removed: '移除 ANSI 转义', control_chars_removed: '移除控制字符',
+  // quality profile / DQR dimensions
+  encoding_health: '编码健康', noise_level: '噪声水平',
+  structure_signals: '结构信号', content_density: '内容密度',
+  structural_preservation: '结构保持', semantic_continuity: '语义连续',
+  granularity_appropriateness: '粒度适切', boundary_cleanliness: '边界整洁',
+  // config
+  policy_name: '策略名', packaging_size_soft_limit: '打包软上限',
+  packaging_size_hard_limit: '打包硬上限', context_propagation_mode: '上下文传播模式',
+  boundary_preference: '边界偏好', integrity_mode: '完整性模式',
+  discourse_unit_target: '语篇单元目标数', runtime_mode: '运行模式',
+  run_optimization: '是否运行优化', dataset_dir: '数据集目录', description: '运行描述',
+  enable_debug: '是否采集调试数据', config_file: '配置文件', huge_file_threshold: '大文件阈值',
+  parallel_workers: '并行进程数', progress_interval: '进度输出间隔',
+  // 管线阶段名（pipeline_trace.stages 的 key）
+  parse: '解析', representation: '分块', doc_quality: '输入质量评估',
+  evaluation: '分块评估', failure_modes: '失败模式分析', optimize: '策略优化',
+};
+function keyLabel(key) { const raw = String(key || ''); if (UI_LANG === 'zh') return KEY_LABELS_ZH[raw] || raw.replaceAll('_', ' '); return raw.replaceAll('_', ' '); }
+// RSE 门控/画像的状态值（Python 端枚举原文）与固定 note 文案的中文映射。
+const STATUS_LABELS_ZH = {
+  passed: '通过', failed: '未通过', blocked: '阻塞', warned: '告警',
+  not_applicable: '不可适用', available: '可用', empty: '无产出',
+  ok: '正常', degraded: '降级', unknown: '未知',
+};
+function statusLabel(v) { const raw = String(v == null ? '' : v); if (UI_LANG !== 'zh') return raw; return STATUS_LABELS_ZH[raw] || raw.replaceAll('_', ' '); }
+const RSE_NOTE_ZH = {
+  'no applicable quality invariants (degenerate document); honest absence, not zero': '无适用的质量不变量（退化文档）；此处是如实的「不适用」，而非零分',
+};
+function rseNote(note) { const raw = String(note || '').trim(); if (UI_LANG !== 'zh' || !raw) return raw; return RSE_NOTE_ZH[raw] || raw; }
+// ===================== 清洗层（cleaning）标签与文案映射 =====================
+// 数据源:core/cleaning 的 CleaningDecision(trace)。reason 由 Python 端产出
+//(中文原文,含动态数字);en 模式走 REASON_EN_ZH 反查表。
+const CLEAN_DECISION_EN = { removed: 'removed', collapsed: 'collapsed', preserved: 'preserved' };
+const CLEAN_DECISION_ZH = { removed: '移除', collapsed: '折叠', preserved: '保留' };
+const CLEAN_SEMANTICS_ZH = {
+  artifact: '伪影', structural: '结构', discourse: '话语',
+  preservation_candidate: '待定保留', page_furniture: '页面家具',
+};
+const CLEAN_CONFIDENCE_ZH = { high: '高', medium: '中', low: '低' };
+function cleanDecisionLabel(v) { const raw = String(v || ''); return UI_LANG === 'zh' ? (CLEAN_DECISION_ZH[raw] || raw) : (CLEAN_DECISION_EN[raw] || raw); }
+function cleanSemanticsLabel(v) { const raw = String(v || ''); return UI_LANG === 'zh' ? (CLEAN_SEMANTICS_ZH[raw] || raw.replaceAll('_', ' ')) : raw.replaceAll('_', ' '); }
+function cleanConfidenceLabel(v) { const raw = String(v || ''); return UI_LANG === 'zh' ? (CLEAN_CONFIDENCE_ZH[raw] || raw) : raw; }
+// cleaning_stats 键的中文名(KEY_LABELS_ZH 未覆盖的家具行检测键在此补齐)
+const CLEAN_STATS_EXTRA_ZH = {
+  cleaning_level: '清理档位', cleaning_mode: '清理模式', furniture_lines_removed: '移除家具行',
+  blank_lines_collapsed: '折叠空行数', blank_lines_preserved: '保留空行数',
+  page_number_lines_removed: '移除页码行', toc_lines_removed: '移除目录行',
+  toc_lines_annotated: '仅标注目录行', furniture_groups_suppressed: '家具组免报(过密)',
+  comments_preserved: '注释保留', code_tokens_rewritten: '代码 token 改写',
+};
+// reason 是 Python 端拼装的中文模板句(数字动态)。中文模式直接显示原文;
+// 英文模式用正则表反查。未命中回退原文(可接受,reason 本身也是审计数据)。
+const CLEAN_REASON_PATTERNS_EN = [
+  [/^首尾空行按配置保留（conservative 策略）$/, 'leading/trailing blank lines kept per config (conservative policy)'],
+  [/^首尾空行按配置保留$/, 'leading/trailing blank lines kept per config'],
+  [/^首尾空白行无语义价值（conservative 策略）$/, 'leading/trailing blank lines carry no semantic value (conservative policy)'],
+  [/^首尾空白行无语义价值$/, 'leading/trailing blank lines carry no semantic value'],
+  [/^列表项之间的空行是话语标记，保留$/, 'blank lines between list items are discourse markers — kept'],
+  [/^代码块之间的空行是结构分隔，保留$/, 'blank lines between code blocks are structural separation — kept'],
+  [/^段落分隔空行保留（conservative 策略：只清理明显 artifact）$/, 'paragraph-separator blank lines kept (conservative policy: only obvious artifacts get cleaned)'],
+  [/^段落分隔空行折叠为单个空行（standard 策略：下游按 \\n\\n 切段）$/, 'paragraph-separator blank lines collapsed to a single blank line (standard policy: downstream splits on \\n\\n)'],
+  [/^连续 (\d+) 个空行，折叠为单个空行（段落边界契约：下游按 \\n\\n 切段）$/, (m) => `${m[1]} consecutive blank line(s) collapsed to a single blank line (paragraph-boundary contract: downstream splits on \\n\\n)`],
+  [/^连续 (\d+) 个空行，全部移除$/, (m) => `${m[1]} consecutive blank line(s) removed entirely`],
+  [/^连续 (\d+) 个空行超出 max_consecutive_blanks=(\d+)，折叠为单个空行（conservative 策略：保留段落边界）$/, (m) => `${m[1]} consecutive blank line(s) exceed max_consecutive_blanks=${m[2]} — collapsed to a single blank line (conservative policy: paragraph boundary preserved)`],
+  [/^前后都是短行，空行可能是列表\/标题分隔，保留$/, 'short lines on both sides — blank line may separate list items/headings, kept'],
+  [/^前后都是长段落，空行是段落分隔，保留$/, 'long paragraphs on both sides — blank line is a paragraph separator, kept'],
+  [/^激进策略：不确定语义的空行清理$/, 'aggressive policy: blank lines of unclear semantics removed'],
+  [/^默认保留$/, 'kept by default'],
+  [/^代码文件开头的纯空行不承载代码或注释语义$/, 'leading blank lines of a code file carry no code or comment semantics'],
+  [/^代码文件末尾的纯空行不承载代码或注释语义$/, 'trailing blank lines of a code file carry no code or comment semantics'],
+  [/^连续纯空行压缩至两个；不影响代码、注释、缩进或行内空白$/, 'consecutive blank lines compressed to two; code, comments, indentation, and inline whitespace untouched'],
+  [/^页码独占行：整行仅为页码构型，分页 artifact$/, 'bare page-number line: the whole line is a page-number shape — pagination artifact'],
+  [/^目录点导行（点导符\+尾页码，全语料校准 100% 目录行）；AGGRESSIVE 档删除$/, 'TOC dot-leader line (dot leader + trailing page number; 100% TOC precision on the full corpus) — removed at AGGRESSIVE level'],
+  [/^目录点导行（点导符\+尾页码，全语料校准 100% 目录行）；默认档不删，仅标注$/, 'TOC dot-leader line (dot leader + trailing page number; 100% TOC precision on the full corpus) — kept (annotated only) at default levels'],
+  [/^跨页周期家具行：归一行出现 (\d+) 次（(.*)），样例 (.*)$/, (m) => `cross-page periodic furniture line: normalized line occurs ${m[1]} time(s) (${m[2].split('、').map(cleanFurniturePartEn).join(', ')}), sample ${m[3]}`],
+];
+// 单个子部件（页界锚/行距周期/跨幅等）的英文翻译;未命中保留原文
+function cleanFurniturePartEn(part) {
+  for (const [re, fn] of CLEAN_FURNITURE_PARTS_EN) {
+    const m = String(part).match(re);
+    if (m) return typeof fn === 'function' ? fn(m) : fn;
+  }
+  return String(part);
+}
+// 家具行 reason 的子部件（页界锚/行距周期/跨幅）翻译
+const CLEAN_FURNITURE_PARTS_EN = [
+  [/^页界锚 (\d+)\/(\d+)$/, (m) => `page anchors ${m[1]}/${m[2]}`],
+  [/^行距周期成立$/, 'line-distance periodicity holds'],
+  [/^跨幅 ([\d.]+)$/, (m) => `coverage ${m[1]}`],
+  [/^AGGRESSIVE 档无锚点放宽$/, 'AGGRESSIVE level, anchor requirement relaxed'],
+];
+function cleanReasonLabel(reason) {
+  const raw = String(reason || '').trim();
+  if (!raw) return raw;
+  if (UI_LANG === 'zh') return raw;
+  for (const [re, fn] of CLEAN_REASON_PATTERNS_EN) {
+    const m = raw.match(re);
+    if (m) return typeof fn === 'function' ? fn(m) : fn;
+  }
+  // 未命中正则表:内部子部件能翻就翻(如「页界锚 5/9、行距周期成立」),整体保留原结构
+  return raw.split('、').map(cleanFurniturePartEn).join('、');
+}
+function cleanStatsKeyLabel(key) {
+  const raw = String(key || '');
+  if (UI_LANG !== 'zh') return raw.replaceAll('_', ' ');
+  return KEY_LABELS_ZH[raw] || CLEAN_STATS_EXTRA_ZH[raw] || raw.replaceAll('_', ' ');
+}
 const dimKeys = Object.keys(RUN_DATA.dimension_labels || {});
 for (const dim of dimKeys) {
   const vals = FILES.map(f => (f.quality_dimensions || {})[dim]).filter(v => v != null);
@@ -638,29 +857,44 @@ function confLevel(file) {
 function confDot(file) {
   const lv = confLevel(file);
   if (!lv) return '';
-  return '<span class="conf-dot ' + lv + '" title="confidence: ' + lv + '"></span>';
+  const lvZh = { low: '低', med: '中', high: '高' };
+  return '<span class="conf-dot ' + lv + '" title="' + (UI_LANG === 'zh' ? '置信度：' + (lvZh[lv] || lv) : 'confidence: ' + lv) + '"></span>';
 }
 
 // ===================== Failure mode humanization =====================
 const FAILURE_NARRATIVES = {
-  heading_lost: { title: 'Heading context lost', impact: '检索时此 chunk 缺少章节标题，嵌入向量会偏离主题上下文' },
-  context_loss: { title: 'Context propagation gap', impact: '上下文在 chunk 边界断裂，模型无法追溯前文结构' },
-  truncated_heading: { title: 'Truncated heading', impact: '标题被截断，section 边界信息不完整' },
-  oversized_chunk: { title: 'Oversized chunk', impact: 'chunk 超过 hard limit，可能被下游截断或丢失尾部内容' },
-  undersized_chunk: { title: 'Undersized chunk', impact: 'chunk 过小，语义密度不足，检索时信噪比低' },
-  structural_break: { title: 'Structure broken', impact: '文档结构（表格/列表/代码块）在边界处被拆散' },
-  heading_orphan: { title: 'Orphaned heading', impact: '标题与内容分离，heading 被切到上一个 chunk 末尾' },
-  semantic_gap: { title: 'Semantic gap', impact: '相邻 chunk 之间语义跳跃过大，连续阅读时信息断裂' },
+  heading_lost: { title: 'Heading context lost', impact: '检索时此 chunk 缺少章节标题，嵌入向量会偏离主题上下文', impactEn: 'chunk lacks its section heading at retrieval time, so the embedding drifts off-topic' },
+  context_loss: { title: 'Context propagation gap', impact: '上下文在 chunk 边界断裂，模型无法追溯前文结构', impactEn: 'context breaks at the chunk boundary, so the model cannot trace prior structure' },
+  truncated_heading: { title: 'Truncated heading', impact: '标题被截断，section 边界信息不完整', impactEn: 'heading is truncated, so the section boundary is incomplete' },
+  oversized_chunk: { title: 'Oversized chunk', impact: 'chunk 超过 hard limit，可能被下游截断或丢失尾部内容', impactEn: 'chunk exceeds the hard limit and may be truncated downstream, losing its tail' },
+  undersized_chunk: { title: 'Undersized chunk', impact: 'chunk 过小，语义密度不足，检索时信噪比低', impactEn: 'chunk is too small: low semantic density, poor signal-to-noise at retrieval' },
+  structural_break: { title: 'Structure broken', impact: '文档结构（表格/列表/代码块）在边界处被拆散', impactEn: 'document structure (table/list/code block) is split across a boundary' },
+  heading_orphan: { title: 'Orphaned heading', impact: '标题与内容分离，heading 被切到上一个 chunk 末尾', impactEn: 'heading is separated from its content and left at the tail of the previous chunk' },
+  semantic_gap: { title: 'Semantic gap', impact: '相邻 chunk 之间语义跳跃过大，连续阅读时信息断裂', impactEn: 'semantic jump between adjacent chunks is too large for continuous reading' },
 };
 
 function humanizeFailure(mode) {
   const key = mode.replace(/\s+/g, '_').toLowerCase();
-  return FAILURE_NARRATIVES[key] || { title: mode, impact: 'representation 在此处可能丢失语义关联' };
+  const hit = FAILURE_NARRATIVES[key];
+  if (hit) {
+    return { title: UI_LANG === 'zh' ? (hit.titleZh || hit.title) : hit.title, impact: UI_LANG === 'zh' ? hit.impact : (hit.impactEn || hit.impact) };
+  }
+  return { title: mode, impact: UI_LANG === 'zh' ? 'representation 在此处可能丢失语义关联' : 'representation may lose semantic linkage here' };
 }
 
 // ===================== Init =====================
+// run_id 形如 2026-11-29_12-47-39_8eaea5283ba9；标题栏只展示可读的日期+时间，
+// 末尾 12 位随机哈希仅用于保证同秒并发运行不撞目录，对读者无信息量，
+// 收进 title 属性（悬停可见）与 dataset（供脚本/复制用）。
 function init() {
-  document.getElementById('runId').textContent = RUN_DATA.run_id;
+  const runIdEl = document.getElementById('runId');
+  if (runIdEl) {
+    const rid = String(RUN_DATA.run_id || '');
+    const readable = rid.slice(0, 19).replace('_', ' ').replace(/^(\d{4}-\d{2}-\d{2}) (\d{2})-(\d{2})-(\d{2})$/, '$1 $2:$3:$4');
+    runIdEl.textContent = readable || rid;
+    runIdEl.title = rid;
+    runIdEl.dataset.runId = rid;
+  }
   document.getElementById('sFiles').textContent =
     RUN_DATA.stats.success_files + '/' + RUN_DATA.stats.total_files;
   document.getElementById('sRate').textContent =
@@ -697,7 +931,7 @@ function renderDomainFilters() {
   });
   const select = document.getElementById('fileDomain');
   select.innerHTML = [...domains.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([domain, count]) =>
-    `<option value="${esc(domain)}" ${activeDomain === domain ? 'selected' : ''}>${domain === 'all' ? '全部领域' : esc(domain)} (${count})</option>`
+    `<option value="${esc(domain)}" ${activeDomain === domain ? 'selected' : ''}>${domain === 'all' ? (UI_LANG === 'zh' ? '全部领域' : 'all domains') : esc(domain)} (${count})</option>`
   ).join('');
 }
 
@@ -727,7 +961,7 @@ function renderFileList() {
   const list = document.getElementById('fileList');
   document.getElementById('fileCount').textContent = visibleFiles.length + '/' + FILES.length;
 
-  if (!visibleFiles.length) { list.innerHTML = '<div class="empty">无匹配文件</div>'; return; }
+  if (!visibleFiles.length) { list.innerHTML = '<div class="empty">' + (UI_LANG === 'zh' ? '无匹配文件' : 'no matching files') + '</div>'; return; }
 
   // Keep category grouping only when browsing the unfiltered corpus.
   // Search/filter results are a flat list, avoiding repeated group headers and tags.
@@ -748,11 +982,11 @@ function renderFileList() {
     html += categoryIndexes.map(i => {
       const f = FILES[i];
       const sm = f.sampling_meta;
-      const sampledTag = sm && sm.sampled ? `<span class="ftag sampled" title="输出已采样：${sm.sample_size}/${sm.total} units">⚡${sm.sample_size}/${sm.total}</span>` : '';
-      const densityTag = f.density_adapted ? '<span class="ftag density" title="质量/failure 评估已密度降级">▽density</span>' : '';
-      const outlierTag = isOutlier(f) ? '<span class="ftag outlier" title="包含异常低分维度">⚠outlier</span>' : '';
+      const sampledTag = sm && sm.sampled ? `<span class="ftag sampled" title="${UI_LANG === 'zh' ? '输出已采样：' : 'output sampled: '}${sm.sample_size}/${sm.total} units">⚡${sm.sample_size}/${sm.total}</span>` : '';
+      const densityTag = f.density_adapted ? '<span class="ftag density" title="' + (UI_LANG === 'zh' ? '质量/failure 评估已密度降级' : 'quality/failure evaluation density-downgraded') + '">▽density</span>' : '';
+      const outlierTag = isOutlier(f) ? '<span class="ftag outlier" title="' + (UI_LANG === 'zh' ? '包含异常低分维度' : 'contains an anomalously low dimension') + '">⚠outlier</span>' : '';
       const annoStats = annoMode ? annoStatsForFile(f.file_path) : null;
-      const annoTag = annoStats && annoStats.total ? `<span class="ftag" style="color:var(--accent);border-color:var(--accent);" title="边界标注: ${annoStats.ok} ok / ${annoStats.merge} merge / ${annoStats.split} split">⚑${annoStats.total}</span>` : (annoMode ? '<span class="ftag" style="color:var(--text-dim);border-color:var(--border);" title="未标注">⚑0</span>' : '');
+      const annoTag = annoStats && annoStats.total ? `<span class="ftag" style="color:var(--accent);border-color:var(--accent);" title="${UI_LANG === 'zh' ? '边界标注：' : 'annotations: '}${annoStats.ok} ok / ${annoStats.merge} merge / ${annoStats.split} split">⚑${annoStats.total}</span>` : (annoMode ? '<span class="ftag" style="color:var(--text-dim);border-color:var(--border);" title="' + (UI_LANG === 'zh' ? '未标注' : 'not annotated') + '">⚑0</span>' : '');
       const tierColors = { normal_narrative: 'var(--accent)', robustness: 'var(--warn)', stress: 'var(--bad)', minimal: 'var(--text-dim)' };
       const tierLabels = { normal_narrative: 'N', robustness: 'R', stress: 'S', minimal: 'M' };
       const tier = f.corpus_tier || 'normal_narrative';
@@ -763,7 +997,7 @@ function renderFileList() {
         <div class="fm">
           <span class="dot ${f.success ? 'ok' : 'err'}"></span>
           <span>${f.chunk_count}u</span>
-          <span>质量 ${qualityStr}${confDot(f)}</span>
+          <span>${UI_LANG === 'zh' ? '质量 ' : 'Q '}${qualityStr}${confDot(f)}</span>
           ${tierTag}${sampledTag}${densityTag}${outlierTag}${annoTag || ''}
         </div>
       </div>`;
@@ -781,7 +1015,7 @@ const doc = document.getElementById('docText');
 // Source Document 契约：优先展示文件源文本（解码后原文，编辑器视图，
 // 保留空行与零宽字符），不可见字符渲染为可见标记；不可得时回退解析快照。
 const srcText = (f.source_text != null && f.source_text !== '') ? f.source_text : (f.raw_text || '');
-doc.innerHTML = srcText ? renderDocText(srcText) : '(空文档)';
+  doc.innerHTML = srcText ? renderDocText(srcText) : (UI_LANG === 'zh' ? '(空文档)' : '(empty document)');
 renderSourcePreviewNotice(f);
 renderInvisibleLegend(srcText, Boolean(f.source_truncated));
 doc.parentElement.scrollTop = 0;
@@ -820,24 +1054,24 @@ function renderOutput() {
     // [L2 呈现层] base 粒度 units 的纯 Markdown 渲染（非事实源，
     // 结构化事实在 representation/{base}_repr.json）
     const md = f.markdown || '';
-    if (!md) { body.innerHTML = '<div class="empty">No markdown output for this file.<br>(export disabled or huge-file skip)</div>'; return; }
+    if (!md) { body.innerHTML = '<div class="empty">' + esc(tr('No markdown output for this file.')) + '<br>' + esc(UI_LANG === 'zh' ? '（导出已关闭或大文件跳过）' : '(export disabled or huge-file skip)') + '</div>'; return; }
     let html = `<div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
-      <span style="font-size:10px;color:var(--text-dim);">${f.chunk_count} units · ${f.raw_char_count || 0} chars${f.markdown_truncated ? ' · <span style="color:var(--warn);">truncated</span>' : ''}</span>
+      <span style="font-size:10px;color:var(--text-dim);">${f.chunk_count} ${UI_LANG === 'zh' ? '单元 · ' : 'units · '}${f.raw_char_count || 0} ${UI_LANG === 'zh' ? '字符' : 'chars'}${f.markdown_truncated ? ' · <span style="color:var(--warn);">' + esc(tr('truncated')) + '</span>' : ''}</span>
       <span style="font-size:10px;color:var(--text-dim);font-family:ui-monospace,monospace;">📄 ${esc(f.paths.markdown || 'markdown/')}</span>
     </div>`;
     html += `<div class="md-view">${marked.parse(md)}</div>`;
     body.innerHTML = html;
   } else if (currentLayer === 'representation') {
-    // [L3 表征层] cleaning 后全文 + 三粒度 views（契约 schema）
+    // [L3 分块层] cleaning 后全文 + 三粒度 views（契约 schema）
     // 数据在生成期内嵌于 RUN_DATA（file:// 协议下浏览器禁止 fetch 同目录 JSON）
     const repr = f.representation;
     const reprPath = (f.paths && f.paths.representation) ? f.paths.representation : null;
-    if (!repr) { body.innerHTML = '<div class="empty">No representation data embedded for this file.<br>(export disabled, huge-file skip, or artifact missing)</div>'; return; }
+    if (!repr) { body.innerHTML = '<div class="empty">' + esc(tr('No representation data embedded for this file.')) + '<br>' + esc(UI_LANG === 'zh' ? '（导出已关闭、大文件跳过，或工件缺失）' : '(export disabled, huge-file skip, or artifact missing)') + '</div>'; return; }
     const sel = repr.selected_granularity || 'base';
     const granularityInfo = {
-      coarse: { label: 'COARSE', purpose: 'section-scale context · broad retrieval', color: '#7b8cff' },
-      base: { label: 'BASE', purpose: 'default working units · quality observation', color: '#38c991' },
-      fine: { label: 'FINE', purpose: 'sentence-level groups · precise retrieval', color: '#f0b45b' },
+      coarse: { label: 'COARSE', purpose: 'section-scale context · broad retrieval', purposeZh: '章节尺度上下文 · 粗粒度检索', color: '#7b8cff' },
+      base: { label: 'BASE', purpose: 'default working units · quality observation', purposeZh: '默认工作单元 · 质量观测', color: '#38c991' },
+      fine: { label: 'FINE', purpose: 'sentence-level groups · precise retrieval', purposeZh: '句子级分组 · 精确检索', color: '#f0b45b' },
     };
     const gs = ['coarse', 'base', 'fine'].map(g => {
       const gv = (repr.granularities || {})[g] || { status: 'not_generated', units: [], unit_count: 0 };
@@ -848,34 +1082,36 @@ function renderOutput() {
     const cleaningStats = cleaning.cleaning_stats || {};
     const cleaningTrace = cleaning.cleaning_trace || [];
     const cleanMetrics = Object.entries(cleaningStats).filter(([, value]) => typeof value === 'number').slice(0, 4);
-    let html = `<div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:10px;color:var(--text-dim);">${totalUnits} ${UI_LANG === 'zh' ? '个表征单元 · 默认' : 'representation units · default'} <b>${esc(sel)}</b></span>${artifactLink(reprPath, tr('Open representation JSON'))}</div>`;
-    html += sectionHead(tr('Cleaning Snapshot'), cleaning.applied ? (UI_LANG === 'zh' ? '表征生成前已应用清理规则' : 'changes applied before representation') : (UI_LANG === 'zh' ? '保留原内容，未发生清理变更' : 'source retained without cleaning changes'));
+    let html = `<div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:10px;color:var(--text-dim);">${totalUnits} ${UI_LANG === 'zh' ? '个分块单元 · 默认' : 'representation units · default'} <b>${esc(sel)}</b></span>${artifactLink(reprPath, tr('Open representation JSON'))}</div>`;
+    html += sectionHead(tr('Cleaning Snapshot'), cleaning.applied ? (UI_LANG === 'zh' ? '分块前已应用清理规则' : 'changes applied before representation') : (UI_LANG === 'zh' ? '保留原内容，未发生清理变更' : 'source retained without cleaning changes'));
     html += `<div class="viz-grid"><div class="viz-card"><div class="label">${UI_LANG === 'zh' ? '清理后文本' : 'Cleaned text'}</div><div class="value">${repr.cleaned_char_count || 0}</div><div style="font-size:9px;color:var(--text-dim);">${UI_LANG === 'zh' ? '字符' : 'characters'}${repr.cleaned_truncated ? (UI_LANG === 'zh' ? ' · 预览已截断' : ' · preview capped') : ''}</div></div><div class="viz-card"><div class="label">${UI_LANG === 'zh' ? '清理状态' : 'Cleaning'}</div><div class="value" style="color:${cleaning.applied ? 'var(--good)' : 'var(--text-dim)'};">${cleaning.applied ? (UI_LANG === 'zh' ? '已应用' : 'Applied') : (UI_LANG === 'zh' ? '未变更' : 'Unchanged')}</div><div style="font-size:9px;color:var(--text-dim);">${cleaningTrace.length} ${UI_LANG === 'zh' ? '条已记录决策' : 'recorded decision(s)'}</div></div><div class="viz-card"><div class="label">${UI_LANG === 'zh' ? '默认视图' : 'Default view'}</div><div class="value" style="color:var(--accent);text-transform:uppercase;">${esc(sel)}</div><div style="font-size:9px;color:var(--text-dim);">${UI_LANG === 'zh' ? '消费粒度' : 'consumer granularity'}</div></div></div>`;
-    if (cleanMetrics.length) html += `<div class="chip-row">${cleanMetrics.map(([name, value]) => `<span class="chip">${esc(name.replaceAll('_', ' '))}: <b>${esc(String(value))}</b></span>`).join('')}</div>`;
-    if (cleaningTrace.length) html += `<div class="inline-meta">${cleaningTrace.slice(0, 3).map(step => `<span>✓ ${esc(typeof step === 'string' ? step : (step.action || step.name || 'cleaning rule'))}</span>`).join('')}${cleaningTrace.length > 3 ? `<span>+${cleaningTrace.length - 3} more in artifact</span>` : ''}</div>`;
-    html += sectionHead(tr('Cleaned Document'), UI_LANG === 'zh' ? '所有表征视图的构建预览' : 'preview used to construct every representation view');
-    html += `<pre class="doc-text" style="margin:0 0 8px;padding:10px;max-height:260px;overflow:auto;border:1px solid var(--border);border-left:3px solid var(--good);border-radius:4px;background:var(--panel-2);white-space:pre-wrap;">${esc(repr.cleaned_text || '(empty cleaned document)')}</pre>`;
+    if (cleanMetrics.length) html += `<div class="chip-row">${cleanMetrics.map(([name, value]) => `<span class="chip">${esc(keyLabel(name))}: <b>${esc(String(value))}</b></span>`).join('')}</div>`;
+    if (cleaningTrace.length) html += `<div class="inline-meta">${cleaningTrace.slice(0, 3).map(step => `<span>✓ ${esc(typeof step === 'string' ? step : `${cleanDecisionLabel(step.decision)} · ${cleanReasonLabel(step.reason)}`)}</span>`).join('')}${cleaningTrace.length > 3 ? `<span>+${cleaningTrace.length - 3} ${UI_LANG === 'zh' ? '条见清洗层' : 'more in the cleaning layer'}</span>` : ''}</div><button class="btn ghost" style="font-size:10px;padding:3px 9px;" onclick="setLayer('cleaning')">${UI_LANG === 'zh' ? '查看完整清洗流水 →' : 'view full cleaning trace →'}</button>`;
+    html += sectionHead(tr('Cleaned Document'), UI_LANG === 'zh' ? '所有分块视图的构建预览' : 'preview used to construct every representation view');
+    html += `<pre class="doc-text" style="margin:0 0 8px;padding:10px;max-height:260px;overflow:auto;border:1px solid var(--border);border-left:3px solid var(--good);border-radius:4px;background:var(--panel-2);white-space:pre-wrap;">${esc(repr.cleaned_text || (UI_LANG === 'zh' ? '（清理后文档为空）' : '(empty cleaned document)'))}</pre>`;
     html += sectionHead(tr('Representation Views'), UI_LANG === 'zh' ? '同一清理后文档的粗、中、细三种粒度' : 'same cleaned document at coarse, base, and fine granularities');
     for (const { g, gv, info } of gs) {
       const isSelected = g === sel;
       const isEmpty = gv.status === 'empty' || (gv.status === 'available' && !gv.unit_count);
-      const statusText = isEmpty ? 'no units produced' : gv.status === 'available' ? 'available' : 'not generated';
+      const statusText = isEmpty ? (UI_LANG === 'zh' ? '无产出' : 'no units produced') : gv.status === 'available' ? (UI_LANG === 'zh' ? '可用' : 'available') : (UI_LANG === 'zh' ? '未生成' : 'not generated');
       const statusColor = gv.status === 'available' ? 'var(--good)' : isEmpty ? 'var(--warn)' : 'var(--text-dim)';
       const reasonText = isEmpty
-        ? 'Fine splitting is enabled, but this input has no eligible sentence boundary.'
-        : (gv.reason ? `Reason: ${gv.reason}` : '');
+        ? (UI_LANG === 'zh'
+          ? '该层无产出：文档没有可切分的正文内容（内容为空，或仅含标题/代码/表格）。'
+          : 'No units produced: the document has no prose content to split (empty, or headings/code/tables only).')
+        : (gv.reason ? (UI_LANG === 'zh' ? '原因：' : 'Reason: ') + gv.reason : '');
       const overlapCount = (gv.units || []).filter(u => {
         const m = u.metadata || {};
         return m.has_overlap_before || m.has_overlap_after;
       }).length;
-      const overlapText = overlapCount ? ` · ${overlapCount} unit(s) carry intentional context overlap` : '';
+      const overlapText = overlapCount ? (UI_LANG === 'zh' ? ` · ${overlapCount} 个单元带刻意上下文重叠` : ` · ${overlapCount} unit(s) carry intentional context overlap`) : '';
       const truncHtml = gv.truncated
-        ? ` · showing first ${gv.shown_count} of ${gv.unit_count}`
+        ? (UI_LANG === 'zh' ? ` · 仅展示前 ${gv.shown_count} / ${gv.unit_count} 个` : ` · showing first ${gv.shown_count} of ${gv.unit_count}`)
         : '';
       html += `<section style="margin:12px 0;padding:10px;border:1px solid ${info.color};border-left:5px solid ${info.color};border-radius:6px;background:color-mix(in srgb, ${info.color} 7%, var(--panel));">
         <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;">
-          <div><span style="font-size:12px;font-weight:700;color:${info.color};letter-spacing:.08em;">${info.label}</span>${isSelected ? ' <span style="font-size:10px;color:var(--accent);">DEFAULT</span>' : ''}<div style="font-size:10px;color:var(--text-dim);margin-top:2px;">${info.purpose}</div></div>
-          <div style="font-size:10px;color:${statusColor};white-space:nowrap;">${gv.unit_count || 0} units · ${gv.character_count || 0} chars · ${statusText}</div>
+          <div><span style="font-size:12px;font-weight:700;color:${info.color};letter-spacing:.08em;">${info.label}</span>${isSelected ? ' <span style="font-size:10px;color:var(--accent);">' + tr('DEFAULT') + '</span>' : ''}<div style="font-size:10px;color:var(--text-dim);margin-top:2px;">${UI_LANG === 'zh' ? info.purposeZh : info.purpose}</div></div>
+          <div style="font-size:10px;color:${statusColor};white-space:nowrap;">${gv.unit_count || 0} ${UI_LANG === 'zh' ? '单元 · ' : 'units · '}${gv.character_count || 0} ${UI_LANG === 'zh' ? '字符 · ' : 'chars · '}${statusText}</div>
         </div>
         ${reasonText ? `<div style="font-size:10px;color:${statusColor};margin-top:7px;">${esc(reasonText)}</div>` : ''}
         ${overlapText || truncHtml ? `<div style="font-size:10px;color:var(--text-dim);margin-top:5px;">${esc(overlapText + truncHtml)}</div>` : ''}
@@ -885,7 +1121,7 @@ function renderOutput() {
     body.innerHTML = html;
   } else if (currentLayer === 'evaluation') {
     // [L4 质量诊断层] 先给出问题、证据和行动，再提供评分语境与完整正式产物。
-    if (!f.quality_dimensions || !Object.keys(f.quality_dimensions).length) { body.innerHTML = '<div class="empty">此文件无质量评估</div>'; return; }
+    if (!f.quality_dimensions || !Object.keys(f.quality_dimensions).length) { body.innerHTML = '<div class="empty">' + esc(UI_LANG === 'zh' ? '此文件无质量评估' : 'No quality evaluation for this file') + '</div>'; return; }
     let html = sectionHead(tr('Quality Findings'), UI_LANG === 'zh' ? '问题 → 证据 → 建议动作；分数只用于诊断，不是质量裁决' : 'issues → evidence → suggested action; scores are diagnostic signals, not a quality verdict');
     html += '<div style="margin:8px 0 12px;">' + renderIssuesBlock(f) + '</div>';
     html += renderQualityContext(f);
@@ -898,10 +1134,10 @@ function renderOutput() {
   } else if (currentLayer === 'optimization') {
     // [L6 优化层] 当前文件策略优化视图（run 级全局摘要作辅助上下文）
     const optSummary = RUN_DATA.stats.optimization_summary || {};
-    if (!Object.keys(optSummary).length) { body.innerHTML = '<div class="empty">No optimization summary for this run.<br>(run_optimization=False or the optimizer failed)</div>'; return; }
+    if (!Object.keys(optSummary).length) { body.innerHTML = '<div class="empty">' + esc(tr('No optimization summary for this run.')) + '<br>' + esc(UI_LANG === 'zh' ? '（run_optimization=False 或优化器执行失败）' : '(run_optimization=False or the optimizer failed)') + '</div>'; return; }
     let html = '';
     if (optSummary.error) {
-      html = `<div class="diag bad"><div class="dt">Optimization did not complete</div><div class="dd">${esc(optSummary.error)}</div></div>`;
+      html = `<div class="diag bad"><div class="dt">${esc(tr('Optimization did not complete'))}</div><div class="dd">${esc(optSummary.error)}</div></div>`;
     } else {
       const perCat = optSummary.per_category || {};
       const rel = f.relative_path || '';
@@ -931,16 +1167,16 @@ function renderOutput() {
       const gr = optSummary.global_recommendation || {};
       const votes = Object.entries(gr.boundary_votes || {}).map(([mode, count]) => `${mode} × ${count}`).join(' · ');
       html += sectionHead(UI_LANG === 'zh' ? '全局推荐' : 'Global recommendation', UI_LANG === 'zh' ? 'Run 级聚合建议（供跨文件对比）' : 'aggregated from sampled candidates across the run');
-      html += `<div style="padding:9px;border:1px solid rgba(74,158,255,.35);border-left:3px solid var(--accent);border-radius:5px;background:rgba(74,158,255,.06);font-size:11px;line-height:1.7;"><b style="color:var(--accent);">${esc(gr.boundary_mode || 'No boundary recommendation')}</b>${gr.scale_median ? ` · scale <b>${esc(String(gr.scale_median))}</b>` : ''}${votes ? `<div style="font-size:10px;color:var(--text-dim);">votes: ${esc(votes)}</div>` : ''}</div>`;
-      if (optSummary.errors && optSummary.errors.length) html += `<div class="diag warn" style="margin-top:9px;"><div class="dt">${optSummary.errors.length} file(s) could not be optimized</div></div>`;
-      if (optSummary.note) html += `<div style="font-size:10px;color:var(--text-dim);margin-top:8px;">${esc(optSummary.note)}</div>`;
+      html += `<div style="padding:9px;border:1px solid rgba(74,158,255,.35);border-left:3px solid var(--accent);border-radius:5px;background:rgba(74,158,255,.06);font-size:11px;line-height:1.7;"><b style="color:var(--accent);">${esc(gr.boundary_mode || (UI_LANG === 'zh' ? '无边界推荐' : 'No boundary recommendation'))}</b>${gr.scale_median ? ` · scale <b>${esc(String(gr.scale_median))}</b>` : ''}${votes ? `<div style="font-size:10px;color:var(--text-dim);">${UI_LANG === 'zh' ? '票数：' : 'votes: '}${esc(votes)}</div>` : ''}</div>`;
+      if (optSummary.errors && optSummary.errors.length) html += `<div class="diag warn" style="margin-top:9px;"><div class="dt">${optSummary.errors.length} ${UI_LANG === 'zh' ? '个文件无法优化' : 'file(s) could not be optimized'}</div></div>`;
+      if (optSummary.note) { const _noteZh = { 'Advisory only — adopt between runs; never written back to the current run config (cold-path discipline).': '仅供参考 — 需在两次运行之间采纳，绝不回写当前运行的配置（冷路径原则）。' }; html += `<div style="font-size:10px;color:var(--text-dim);margin-top:8px;">${esc(UI_LANG === 'zh' ? (_noteZh[String(optSummary.note).trim()] || optSummary.note) : optSummary.note)}</div>`; }
     }
     html += artifactRef('optimization/optimization_summary.json', UI_LANG === 'zh' ? '策略搜索建议 · 另见 optimization/profile_summary.json、optimization/run_trace.json' : 'strategy search suggestions · see also optimization/profile_summary.json, optimization/run_trace.json');
     body.innerHTML = html;
   } else if (currentLayer === 'raw') {
     // Raw is intentionally concise: parsed text and its input-quality report.
     const meta = f.raw_meta || {};
-    if (!Object.keys(meta).length) { body.innerHTML = '<div class="empty">No raw artifact for this file.</div>'; return; }
+    if (!Object.keys(meta).length) { body.innerHTML = '<div class="empty">' + esc(tr('No raw artifact for this file.')) + '</div>'; return; }
     const dq = meta.document_quality || null;
     let html = sectionHead(tr('Parsed Content'), `${f.raw_char_count || 0} ${UI_LANG === 'zh' ? '字符' : 'chars'}${f.raw_truncated ? (UI_LANG === 'zh' ? ' · 预览已截断' : ' · preview truncated') : ''}`);
     html += `<pre class="doc-text" style="margin:0 0 9px;padding:10px;max-height:300px;overflow:auto;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:4px;background:var(--panel-2);white-space:pre-wrap;">${renderDocText(f.raw_text || '(empty document)')}</pre>`;
@@ -949,19 +1185,73 @@ function renderOutput() {
       const overall = dq.overall != null ? Number(dq.overall) : null;
       html += sectionHead(tr('Document Quality Report (DQR)'), UI_LANG === 'zh' ? '只评估输入质量，与质量评估独立' : 'input quality only · independent from quality evaluation');
       html += `<div class="viz-grid"><div class="viz-card"><div class="label">${esc(tr('Input quality'))}</div><div class="value" style="color:${overall != null && overall >= .7 ? 'var(--good)' : 'var(--warn)'};">${overall != null ? overall.toFixed(2) : '—'}</div><div style="font-size:9px;color:var(--text-dim);">${UI_LANG === 'zh' ? '整体 DQR 信号' : 'overall DQR signal'}</div></div><div class="viz-card"><div class="label">${esc(tr('Detected issues'))}</div><div class="value" style="color:${(dq.issues || []).length ? 'var(--warn)' : 'var(--good)'};">${(dq.issues || []).length}</div><div style="font-size:9px;color:var(--text-dim);">${UI_LANG === 'zh' ? '需要回看源文档' : 'needs source attention'}</div></div></div>`;
-      html += profile.map(([name, value]) => { const pct = Math.max(0, Math.min(100, Number(value) * 100)); const color = pct >= 70 ? 'var(--good)' : pct >= 45 ? 'var(--warn)' : 'var(--bad)'; return `<div class="score-row"><span>${esc(name.replaceAll('_', ' '))}</span><div class="score-track"><div class="score-fill" style="width:${pct}%;background:${color};"></div></div><span style="text-align:right;color:${color};">${Number(value).toFixed(2)}</span></div>`; }).join('');
+      html += profile.map(([name, value]) => { const pct = Math.max(0, Math.min(100, Number(value) * 100)); const color = pct >= 70 ? 'var(--good)' : pct >= 45 ? 'var(--warn)' : 'var(--bad)'; return `<div class="score-row"><span>${esc(keyLabel(name))}</span><div class="score-track"><div class="score-fill" style="width:${pct}%;background:${color};"></div></div><span style="text-align:right;color:${color};">${Number(value).toFixed(2)}</span></div>`; }).join('');
       const dqIssues = dq.issues || [];
-      if (dqIssues.length) html += `<div style="margin-top:7px;">${dqIssues.slice(0, 3).map(issue => `<div class="diag warn"><div class="dt">${esc(typeof issue === 'string' ? issue : (issue.type || issue.message || 'DQR issue'))}</div>${typeof issue === 'object' && issue.detail ? `<div class="dd">${esc(issue.detail)}</div>` : ''}</div>`).join('')}</div>`;
-      else html += '<div class="diag ok"><div class="dt">' + esc(tr('No DQR issues detected')) + '</div></div>';
-    } else html += '<div class="empty">No DQR payload was generated for this input.</div>';
+      if (dqIssues.length) {
+        html += `<div style="margin-top:7px;">${dqIssues.slice(0, 3).map(issue => {
+          const isObj = issue && typeof issue === 'object';
+          // DQR issue shape: {dimension, score, threshold, message}. Older payloads
+          // may carry {type, detail}; keep both readable, but always lead with the
+          // dimension because that is what tells the reader *which* signal fell.
+          const label = isObj ? (issue.dimension || issue.type || tr('DQR issue')) : String(issue);
+          const body = isObj ? dqrMsg(issue.message || issue.detail || '') : '';
+          const band = isObj && issue.score != null ? ` ${UI_LANG === 'zh' ? '(分数 ' + Number(issue.score).toFixed(2) : '(score ' + Number(issue.score).toFixed(2)}${issue.threshold != null ? (UI_LANG === 'zh' ? ' < ' : ' < ') + Number(issue.threshold).toFixed(2) : ''})` : '';
+          return `<div class="diag warn"><div class="dt">${esc(label)}${esc(band)}</div>${body ? `<div class="dd">${esc(body)}</div>` : ''}</div>`;
+        }).join('')}</div>`;
+      } else {
+        html += '<div class="diag ok"><div class="dt">' + esc(tr('No DQR issues detected')) + '</div></div>';
+      }
+    } else html += '<div class="empty">' + esc(tr('No DQR payload was generated for this input.')) + '</div>';
     html += `<div class="inline-meta"><span>parser: ${esc(meta.parser || '-')}</span><span>format: ${esc(meta.file_type || meta.mime_type || '-')}</span><span>encoding: ${esc(typeof meta.encoding === 'object' ? (meta.encoding.encoding_used || '-') : (meta.encoding || '-'))}</span></div>`;
     html += `<div style="margin-top:9px;">${artifactLink(f.paths.raw, tr('Open complete raw JSON'))}</div>`;
     body.innerHTML = html;
+  } else if (currentLayer === 'cleaning') {
+    // [L2.5 清洗层] 解析与分块之间的净化环节：原文 → 决策流水 → 清洗后文本，全过程可溯源。
+    // 数据源 f.representation.cleaning（生成期内嵌，file:// 禁 fetch），完整 trace 在 representation JSON 工件。
+    const repr = f.representation;
+    const reprPath = (f.paths && f.paths.representation) ? f.paths.representation : null;
+    if (!repr) { body.innerHTML = '<div class="empty">' + esc(tr('No cleaning data embedded for this file.')) + '<br>' + esc(UI_LANG === 'zh' ? '（分块工件缺失时清洗数据一并缺失）' : '(cleaning data ships with the representation artifact)') + '</div>'; return; }
+    const cleaning = repr.cleaning || {};
+    const stats = cleaning.cleaning_stats || {};
+    const trace = cleaning.cleaning_trace || [];
+    const applied = Boolean(cleaning.applied);
+    let html = `<div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:10px;color:var(--text-dim);">${UI_LANG === 'zh' ? '管线位置：解析 → <b>清洗</b> → 分块' : 'pipeline: parse → <b>cleaning</b> → representation'}</span>${artifactLink(reprPath, tr('Open representation JSON'))}</div>`;
+    // ---- 总览：行数对比 + 档位 ----
+    const origLines = stats.original_lines != null ? stats.original_lines : null;
+    const cleanLines = stats.cleaned_lines != null ? stats.cleaned_lines : null;
+    const level = stats.cleaning_level || stats.cleaning_mode || null;
+    const delta = (origLines != null && cleanLines != null) ? (origLines - cleanLines) : null;
+    html += sectionHead(tr('Cleaning Snapshot'), applied ? (UI_LANG === 'zh' ? '分块前已应用清理规则；下列每条决策都可溯源到原文行号' : 'changes applied before representation; every decision below is traceable to source line numbers') : (UI_LANG === 'zh' ? '保留原内容，未发生清理变更' : 'source retained without cleaning changes'));
+    html += `<div class="viz-grid"><div class="viz-card"><div class="label">${UI_LANG === 'zh' ? '原始行数' : 'Original lines'}</div><div class="value">${origLines != null ? origLines : '—'}</div><div style="font-size:9px;color:var(--text-dim);">${UI_LANG === 'zh' ? '清洗前' : 'before cleaning'}</div></div><div class="viz-card"><div class="label">${UI_LANG === 'zh' ? '清洗后行数' : 'Cleaned lines'}</div><div class="value" style="color:var(--accent);">${cleanLines != null ? cleanLines : '—'}</div><div style="font-size:9px;color:var(--text-dim);">${delta != null ? (UI_LANG === 'zh' ? `净减 ${delta} 行` : `net −${delta} line(s)`) : ''}</div></div><div class="viz-card"><div class="label">${UI_LANG === 'zh' ? '清理档位' : 'Cleaning level'}</div><div class="value" style="color:var(--accent);text-transform:uppercase;font-size:13px;">${esc(level || '—')}</div><div style="font-size:9px;color:var(--text-dim);">${UI_LANG === 'zh' ? '由策略配置决定' : 'from policy config'}</div></div></div>`;
+    const statEntries = Object.entries(stats).filter(([k]) => k !== 'cleaning_level' && k !== 'cleaning_mode');
+    if (statEntries.length) html += `<div class="chip-row">${statEntries.map(([k, v]) => `<span class="chip">${esc(cleanStatsKeyLabel(k))}: <b>${esc(String(v))}</b></span>`).join('')}</div>`;
+    // ---- 决策流水：每条 = 行号区间 + 决策 + 语义 + 置信度 + 理由 + 被动原文 ----
+    html += sectionHead(UI_LANG === 'zh' ? '决策流水' : 'Decision trace', UI_LANG === 'zh' ? `清洗器对每处改动记录的结构化决策（${trace.length} 条${trace.length === 60 ? '，已截断，完整见工件' : ''}）` : `structured decision per change made by the cleaner (${trace.length} recorded${trace.length === 60 ? ' — capped here, full list in the artifact' : ''})`);
+    if (trace.length) {
+      const decisionColor = { removed: 'var(--bad)', collapsed: 'var(--warn)', preserved: 'var(--good)' };
+      html += trace.map(step => {
+        const lr = Array.isArray(step.line_range) ? step.line_range : [null, null];
+        const lineTxt = lr[0] != null ? (lr[0] === lr[1] - 1 || lr[0] === lr[1] ? `L${lr[0] + 1}` : `L${(lr[0] || 0) + 1}–${lr[1]}`) : '—';
+        const dec = cleanDecisionLabel(step.decision);
+        const color = decisionColor[step.decision] || 'var(--text-dim)';
+        const snippet = String(step.original_text || '');
+        const snippetHtml = snippet.trim() ? renderDocText(snippet) : `<span style="color:var(--text-dim);">${UI_LANG === 'zh' ? '（空行）' : '(blank lines)'}</span>`;
+        return `<div class="diag" style="border-left:3px solid ${color};margin-bottom:6px;"><div class="dt" style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;"><span style="font-family:ui-monospace,monospace;color:var(--text-dim);">${lineTxt}</span><b style="color:${color};">${esc(dec)}</b><span style="color:var(--text-dim);">${esc(cleanSemanticsLabel(step.semantics))} · ${UI_LANG === 'zh' ? '置信度' : 'confidence'} ${esc(cleanConfidenceLabel(step.confidence))}</span></div><div class="dd">${esc(cleanReasonLabel(step.reason))}</div><div style="font-size:10px;margin-top:4px;padding:4px 6px;border:1px dashed var(--border);border-radius:3px;background:var(--panel-2);white-space:pre-wrap;max-height:84px;overflow:auto;">${snippetHtml}</div></div>`;
+      }).join('');
+    } else {
+      html += applied
+        ? `<div class="diag ok"><div class="dt">${UI_LANG === 'zh' ? '清洗已执行，但没有产生可记录的决策（文本本就符合段落边界契约）' : 'cleaning ran but recorded no decisions (the text already satisfies the paragraph-boundary contract)'}</div></div>`
+        : `<div class="diag ok"><div class="dt">${UI_LANG === 'zh' ? '清洗器判定无需改动：原内容原样进入分块层' : 'cleaner decided nothing to change: the source passes through to representation unmodified'}</div></div>`;
+    }
+    // ---- 清洗后文档：下游实际消费的文本 ----
+    html += sectionHead(tr('Cleaned Document'), UI_LANG === 'zh' ? '清洗后交给分块层的文本（所有分块视图的构建基础）' : 'the text handed to the representation layer (foundation of every representation view)');
+    html += `<pre class="doc-text" style="margin:0;padding:10px;max-height:280px;overflow:auto;border:1px solid var(--border);border-left:3px solid var(--good);border-radius:4px;background:var(--panel-2);white-space:pre-wrap;">${esc(repr.cleaned_text || (UI_LANG === 'zh' ? '（清理后文档为空）' : '(empty cleaned document)'))}</pre>`;
+    body.innerHTML = html;
   } else if (currentLayer === 'debug') {
     if (!f.paths.debug) {
-      body.innerHTML = '<div class="empty">Debug capture was not enabled for this run.</div>';
+      body.innerHTML = '<div class="empty">' + esc(tr('Debug capture was not enabled for this run.')) + '</div>';
     } else if (!f.debug_payload) {
-      body.innerHTML = '<div class="empty">The debug artifact is available as a file but could not be summarized here.</div>' + artifactLink(f.paths.debug, 'open per-file debug JSON');
+      body.innerHTML = '<div class="empty">' + esc(tr('The debug artifact is available as a file but could not be summarized here.')) + '</div>' + artifactLink(f.paths.debug, tr('Open per-file debug JSON'));
     } else {
       const debug = f.debug_payload;
       const trace = debug.pipeline_trace || {};
@@ -973,12 +1263,65 @@ function renderOutput() {
       let html = sectionHead(tr('Debug Overview'), UI_LANG === 'zh' ? '管线耗时、实际生效配置与诊断信息' : 'pipeline timing, effective configuration, and diagnostics');
       html += `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px;"><div style="padding:8px;border:1px solid var(--border);border-radius:5px;background:var(--panel-2);"><div style="font-size:10px;color:var(--text-dim);">${UI_LANG === 'zh' ? '总耗时' : 'TOTAL TIME'}</div><div style="font-size:17px;font-weight:700;">${trace.total_ms != null ? Number(trace.total_ms).toFixed(1) + ' ms' : '—'}</div></div><div style="padding:8px;border:1px solid var(--border);border-radius:5px;background:var(--panel-2);"><div style="font-size:10px;color:var(--text-dim);">${UI_LANG === 'zh' ? '阶段数' : 'STAGES'}</div><div style="font-size:17px;font-weight:700;">${stageEntries.length}</div></div><div style="padding:8px;border:1px solid var(--border);border-radius:5px;background:var(--panel-2);"><div style="font-size:10px;color:var(--text-dim);">${UI_LANG === 'zh' ? '告警' : 'WARNINGS'}</div><div style="font-size:17px;font-weight:700;color:${warnings.length ? 'var(--warn)' : 'var(--good)'};">${warnings.length}</div></div></div>`;
       html += sectionHead(tr('Pipeline Timing'), UI_LANG === 'zh' ? '按阶段相对耗时' : 'relative stage cost');
-      html += stageEntries.length ? stageEntries.map(([name, ms]) => `<div style="display:grid;grid-template-columns:100px 1fr 65px;gap:8px;align-items:center;margin:6px 0;font-size:10px;"><span>${esc(name)}</span><div style="height:7px;border-radius:4px;background:var(--panel-2);overflow:hidden;"><div style="height:100%;width:${Math.max(2, ms / maxStageMs * 100)}%;background:var(--accent);border-radius:4px;"></div></div><span style="text-align:right;font-family:ui-monospace,monospace;color:var(--text-dim);">${Number(ms).toFixed(2)} ms</span></div>`).join('') : '<div class="empty">No stage timing recorded.</div>';
+      html += stageEntries.length ? stageEntries.map(([name, ms]) => `<div style="display:grid;grid-template-columns:100px 1fr 65px;gap:8px;align-items:center;margin:6px 0;font-size:10px;"><span>${esc(keyLabel(name))}</span><div style="height:7px;border-radius:4px;background:var(--panel-2);overflow:hidden;"><div style="height:100%;width:${Math.max(2, ms / maxStageMs * 100)}%;background:var(--accent);border-radius:4px;"></div></div><span style="text-align:right;font-family:ui-monospace,monospace;color:var(--text-dim);">${Number(ms).toFixed(2)} ms</span></div>`).join('') : '<div class="empty">' + esc(tr('No stage timing recorded.')) + '</div>';
       const configBits = Object.entries(config).filter(([, value]) => ['string', 'number', 'boolean'].includes(typeof value)).slice(0, 12);
-      if (configBits.length) html += sectionHead(tr('Effective Configuration'), UI_LANG === 'zh' ? '关键标量选项' : 'high-level scalar options') + `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;font-size:10px;color:var(--text-dim);">${configBits.map(([name, value]) => `<div><span>${esc(name.replaceAll('_', ' '))}</span><b style="float:right;color:var(--text);">${esc(String(value))}</b></div>`).join('')}</div>`;
+      if (configBits.length) html += sectionHead(tr('Effective Configuration'), UI_LANG === 'zh' ? '关键标量选项' : 'high-level scalar options') + `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;font-size:10px;color:var(--text-dim);">${configBits.map(([name, value]) => `<div><span>${esc(keyLabel(name))}</span><b style="float:right;color:var(--text);">${esc(String(value))}</b></div>`).join('')}</div>`;
       html += sectionHead(tr('Alerts'), UI_LANG === 'zh' ? '处理期间捕获的错误与告警' : 'errors and warnings captured during processing');
-      html += warnings.length ? warnings.slice(0, 8).map(warning => `<div class="diag warn"><div class="dt">${esc(typeof warning === 'string' ? warning : (warning.message || warning.type || JSON.stringify(warning)))}</div></div>`).join('') : '<div class="diag ok"><div class="dt">No debug alerts recorded</div></div>';
-      html += `<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;">${artifactLink(f.paths.debug, tr('Open per-file debug JSON'))}${artifactLink('debug/run_trace.json', UI_LANG === 'zh' ? '打开运行级全局追踪' : 'open run-level global trace')}</div>`;
+      html += warnings.length ? warnings.slice(0, 8).map(warning => `<div class="diag warn"><div class="dt">${esc(trWarn(typeof warning === 'string' ? warning : (warning.message || warning.type || JSON.stringify(warning))))}</div></div>`).join('') : `<div class="diag ok"><div class="dt">${UI_LANG === 'zh' ? '未触发任何阈值告警：解析层 warnings 为空，且 DQR 各维度均在阈值之上' : 'No threshold alerts: parser warnings empty and every DQR dimension above its threshold'}</div></div>`;
+      // RE gate state at debug time: a degenerate single-chunk document has no
+      // applicable invariants, which reads as "nothing to report" unless the
+      // honest absence is stated. Surface it here so the debug panel never
+      // implies "all clear" when the truth is "not applicable".
+      const _dbgRse = (f.evaluation_payload || {}).rse || null;
+      if (_dbgRse) {
+        const _qp = _dbgRse.quality_profile || {};
+        const _gate = _dbgRse.gate_status || {};
+        const _naDims = Object.entries(_qp.dimensions || {}).filter(([, v]) => v == null).map(([k]) => k);
+        const _state = _qp.status || '—';
+        const _stateColor = _state === 'not_applicable' ? 'var(--warn)' : 'var(--good)';
+        let gateHtml = sectionHead(UI_LANG === 'zh' ? 'RE 门控状态' : 'RE gate state', UI_LANG === 'zh' ? '与「评估」页同源，此处仅标注调试时的门控结论' : 'same source as the Evaluation tab, gate verdict only');
+        gateHtml += `<div class="inline-meta"><span>${UI_LANG === 'zh' ? '门控' : 'gate'}: <b style="color:${_gate.status === 'passed' ? 'var(--good)' : 'var(--warn)'};">${esc(statusLabel(_gate.status || '—'))}</b></span><span>${UI_LANG === 'zh' ? '质量画像' : 'quality_profile'}: <b style="color:${_stateColor};">${esc(statusLabel(_state))}</b></span>${_qp.quality_score != null ? `<span>${UI_LANG === 'zh' ? '分数' : 'score'}: <b>${Number(_qp.quality_score).toFixed(3)}</b></span>` : ''}${_gate.total_chunks != null ? `<span>${UI_LANG === 'zh' ? '分块数' : 'chunks'}: <b>${_gate.total_chunks}</b></span>` : ''}</div>`;
+        if (_qp.status === 'not_applicable') {
+          gateHtml += `<div class="diag warn" style="margin-top:6px;"><div class="dt">${UI_LANG === 'zh' ? '质量不变量不可适用（退化文档，非零分）：' + esc(rseNote(_qp.note)) : 'quality invariants not applicable (degenerate document, not a zero score): ' + esc(_qp.note || '')}</div></div>`;
+          if (_naDims.length) gateHtml += `<div class="chip-row" style="margin-top:5px;"><span class="chip">${UI_LANG === 'zh' ? '无值维度' : 'null dimensions'}: ${_naDims.map(d => esc(dimLabel(d))).join(' · ')}</span></div>`;
+        }
+        html += gateHtml;
+      }
+      // DQR issues: input-side findings, shown next to debug timing because
+      // they explain *why* a document looks structurally thin.
+      const _dbgDqr = f.doc_quality || {};
+      const _dbgIssues = _dbgDqr.issues || [];
+      if (_dbgIssues.length) {
+        html += sectionHead(UI_LANG === 'zh' ? '输入质量发现（DQR）' : 'Input quality findings (DQR)', UI_LANG === 'zh' ? `文档本身问题，与分块策略无关 · overall=${_dbgDqr.overall != null ? Number(_dbgDqr.overall).toFixed(2) : '—'}` : `document-side issues, independent of chunking policy · overall=${_dbgDqr.overall != null ? Number(_dbgDqr.overall).toFixed(2) : '—'}`);
+        html += _dbgIssues.slice(0, 8).map(issue => `<div class="diag warn"><div class="dt">${esc(issue.dimension ? dimLabel(issue.dimension) : (UI_LANG === 'zh' ? '质量问题' : 'quality'))}: ${esc(dqrMsg(issue.message) || '')}${issue.score != null ? ` (${UI_LANG === 'zh' ? '分数' : 'score'} ${Number(issue.score).toFixed(2)} < ${UI_LANG === 'zh' ? '阈值' : 'threshold'} ${issue.threshold != null ? Number(issue.threshold).toFixed(2) : '—'})` : ''}</div></div>`).join('');
+      }
+      // ---- 下一步动作：看证据 / 去调参 ----
+      // 调参能否奏效由判据决定，不由模板猜：
+      //   分块数 <= 1        → 没有可比对的分块边界，调 chunk_size / boundary 都不改变结果
+      //   四条不变量全不适用 → 连评估判据都没有，调参后也无法验证好坏
+      // 任一命中就不给可点击的调参入口，改为说明理由，避免让人白费功夫。
+      const _fEval = f.evaluation_payload || {};
+      const _fRse = _fEval.rse || {};
+      const _fQp = _fRse.quality_profile || {};
+      const _fGate = _fRse.gate_status || {};
+      const _chunkN = _fGate.total_chunks != null ? Number(_fGate.total_chunks) : (f.chunk_count != null ? Number(f.chunk_count) : null);
+      const _naStatus = _fQp.status === 'not_applicable';
+      const _tooFewChunks = _chunkN != null && _chunkN <= 1;
+      let _noTune = null;
+      if (_tooFewChunks) {
+        _noTune = UI_LANG === 'zh'
+          ? `这块文本无法通过调参改善：当前只有 ${_chunkN} 个分块，没有可调整的边界。分块参数（大小、边界偏好、粒度）再怎么调，产出仍然是同一块。问题在输入侧——先补足正文结构与长度。`
+          : `Chunking parameters cannot help here: this document yields ${_chunkN} chunk, so there is no boundary to re-cut. Size, boundary preference and granularity changes all produce the same single chunk. Fix the input first (structure and length).`;
+      } else if (_naStatus) {
+        const _reasons = Object.entries((_fRse.quality_profile || {}).dimensions || {}).filter(([, v]) => v == null).length;
+        _noTune = UI_LANG === 'zh'
+          ? `这块文本暂时无法评估调参效果：质量不变量全部不适用（${_reasons} 个维度无判据）。调参后缺少可比对的评估基线，无法判断变好还是变坏——建议先解决输入侧问题，让评估重新可用。`
+          : `Parameter tuning cannot be validated here: every quality invariant is not applicable (${_reasons} dimension(s) without evidence). Without a comparable baseline, a tuned run cannot be judged better or worse - resolve the input-side issues first.`;
+      }
+      const _tuneBtn = _noTune
+        ? `<div class="diag warn" style="margin-top:8px;"><div class="dt">${esc(_noTune)}</div></div>`
+        : `<button class="btn ghost" style="font-size:10px;padding:3px 9px;" onclick="setLayer('optimization')">${UI_LANG === 'zh' ? '按建议调参 →' : 'tune parameters →'}</button>`;
+      html += `<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;align-items:center;">${artifactLink(f.paths.debug, tr('Open per-file debug JSON'))}${artifactLink('debug/run_trace.json', UI_LANG === 'zh' ? '打开运行级全局追踪' : 'open run-level global trace')}${_tuneBtn}</div>`;
       body.innerHTML = html;
     }
   }
@@ -994,12 +1337,11 @@ function renderQualityContext(f) {
   const confidence = evaluation.confidence_profile || {};
   const definitions = evaluation.metric_definitions || {};
   const issueDefinitions = (f.quality_issues || []).map(issue => [issue.dimension, definitions[issue.dimension]]).filter(([, definition]) => definition);
-  // issue 维度 → 中文标签：四维口径，无则回退原始名
-  const dimLabel = (dimension) => ((RUN_DATA.dimension_labels || {})[dimension]) || dimension;
+  // issue 维度 → 双语标签：四维口径，无则回退原始名（统一走全局 dimLabel）
   let html = sectionHead(tr('Diagnostic Context'), UI_LANG === 'zh' ? '适用性、置信度与问题指标的阅读边界' : 'applicability, confidence, and reading boundaries for flagged metrics');
   html += `<div class="viz-grid"><div class="viz-card"><div class="label">${esc(tr('Overall diagnostic'))}</div><div class="value">${evaluation.overall != null ? Number(evaluation.overall).toFixed(3) : '—'}</div></div><div class="viz-card"><div class="label">${UI_LANG === 'zh' ? '置信度' : 'Confidence'}</div><div class="value" style="color:var(--accent);">${evaluation.confidence != null ? Number(evaluation.confidence).toFixed(2) : '—'}</div></div><div class="viz-card"><div class="label">${UI_LANG === 'zh' ? '问题指标' : 'Flagged metrics'}</div><div class="value" style="color:${issueDefinitions.length ? 'var(--warn)' : 'var(--good)'};">${issueDefinitions.length}</div></div></div>`;
-  if (notApplicable.length) html += `<div class="chip-row"><span class="chip">${esc(tr('Not applicable'))}: ${notApplicable.map(([name, value]) => esc(name.replaceAll('_', ' ') + (value.reason ? ' · ' + value.reason : ''))).join(' · ')}</span></div>`;
-  if (Object.keys(confidence).length) html += `<div class="chip-row">${Object.entries(confidence).map(([name, value]) => `<span class="chip">${esc(name.replaceAll('_', ' '))}: <b>${Number(value).toFixed(2)}</b></span>`).join('')}</div>`;
+if (notApplicable.length) html += `<div class="chip-row"><span class="chip">${esc(tr('Not applicable'))}: ${notApplicable.map(([name, value]) => esc(keyLabel(name) + (value.reason ? ' · ' + value.reason : ''))).join(' · ')}</span></div>`;
+if (Object.keys(confidence).length) html += `<div class="chip-row">${Object.entries(confidence).map(([name, value]) => `<span class="chip">${esc(keyLabel(name))}: <b>${Number(value).toFixed(2)}</b></span>`).join('')}</div>`;
   if (issueDefinitions.length) {
     html += `<div class="inline-meta" style="margin-top:7px;">${issueDefinitions.map(([dimension, definition]) => `<div style="flex:1 1 220px;border:1px solid var(--border);border-left:3px solid var(--warn);border-radius:4px;padding:7px;"><div style="font-size:10px;font-weight:600;color:var(--text);">${esc(dimLabel(dimension))}</div><div style="font-size:10px;color:var(--text-dim);line-height:1.5;margin-top:3px;">${esc(definition.purpose || '')}</div>${definition.limitations ? `<div style="font-size:9px;color:var(--warn);line-height:1.45;margin-top:4px;">${esc(tr('Limit'))}: ${esc(definition.limitations)}</div>` : ''}</div>`).join('')}</div>`;
   }
@@ -1025,10 +1367,10 @@ function renderRseGateBlock(f) {
   const crit = gate.critical_count != null ? gate.critical_count : null;
   const err = gate.error_count != null ? gate.error_count : null;
   const cntColor = (crit || 0) > 0 ? 'var(--bad)' : ((err || 0) > 0 ? 'var(--warn)' : 'var(--good)');
-  let html = sectionHead('RE Gate · ' + (UI_LANG === 'zh' ? '三态门控' : 'three-state gate'),
+  let html = sectionHead(UI_LANG === 'zh' ? 'RE Gate · 三态门控' : 'RE Gate · three-state gate',
     UI_LANG === 'zh' ? 'severity 聚合（confirmed 实例 + 密度归一）；与 quality_score 独立共存，critical 不被高分掩盖' : 'severity aggregation over confirmed instances, scale-normalized; coexists with quality_score — critical cannot be masked by a high score');
   html += `<div class="viz-grid">
-    <div class="viz-card"><div class="label">Gate</div><div class="value" style="color:${meta.c};">${esc(st)}</div><div style="font-size:9px;color:var(--text-dim);">${UI_LANG === 'zh' ? meta.zh : meta.en}</div></div>
+    <div class="viz-card"><div class="label">${UI_LANG === 'zh' ? '门控' : 'Gate'}</div><div class="value" style="color:${meta.c};">${esc(st)}</div><div style="font-size:9px;color:var(--text-dim);">${UI_LANG === 'zh' ? meta.zh : meta.en}</div></div>
     <div class="viz-card"><div class="label">${UI_LANG === 'zh' ? '质量分' : 'Quality'}</div><div class="value">${qp.quality_score != null ? Number(qp.quality_score).toFixed(3) : '—'}</div><div style="font-size:9px;color:var(--text-dim);">0.8·invariant + 0.2·csc</div></div>
     <div class="viz-card"><div class="label">critical / error</div><div class="value" style="color:${cntColor};">${crit != null ? crit : '—'} / ${err != null ? err : '—'}</div><div style="font-size:9px;color:var(--text-dim);">${gate.total_chunks != null ? (UI_LANG === 'zh' ? `confirmed 实例 · 密度归一 / ${gate.total_chunks} chunks` : `confirmed instances · density-normalized / ${gate.total_chunks} chunks`) : ''}</div></div>
   </div>`;
@@ -1052,12 +1394,12 @@ function renderCoherenceSection(f) {
   const hasTexttiling = cc.texttiling_scores && cc.texttiling_scores.length > 0;
   return `<div style="margin-bottom:12px;">
     <div style="font-size:11px;font-weight:600;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:8px;">
-      <span>Coherence Curve · 语义连贯度下钻</span>
-      <span style="font-size:10px;font-weight:400;color:var(--text-dim);">${cc.paragraph_count} paragraphs · ${valleyCount} valley${valleyCount !== 1 ? 's' : ''} detected ${hasTexttiling ? ' · TF-IDF + TextTiling' : ' · TF-IDF only'}</span>
+      <span>${UI_LANG === 'zh' ? 'Coherence Curve · 语义连贯度下钻' : 'Coherence Curve · semantic coherence drill-down'}</span>
+      <span style="font-size:10px;font-weight:400;color:var(--text-dim);">${cc.paragraph_count} ${UI_LANG === 'zh' ? '段 · 检测到 ' + valleyCount + ' 处低谷' : 'paragraphs · ' + valleyCount + ' valley' + (valleyCount !== 1 ? 's' : '') + ' detected'} ${hasTexttiling ? ' · TF-IDF + TextTiling' : ' · TF-IDF only'}</span>
     </div>
     <div style="background:var(--panel-2);border:1px solid var(--border);border-radius:4px;padding:10px;">
       <div style="position:relative;height:200px;"><canvas id="coherenceCanvas"></canvas></div>
-      ${valleyCount > 0 ? renderValleyBadges(cc) : '<div style="font-size:10px;color:var(--text-dim);margin-top:6px;">No significant coherence valleys detected.</div>'}
+      ${valleyCount > 0 ? renderValleyBadges(cc) : '<div style="font-size:10px;color:var(--text-dim);margin-top:6px;">' + esc(tr('No significant coherence valleys detected.')) + '</div>'}
     </div>
   </div>`;
 }
@@ -1164,8 +1506,8 @@ function unitCard(i, text, sizeChars, meta, p) {
     if (meta.heading_path && meta.heading_path.length) bits.push('📂 ' + esc(meta.heading_path.join(' › ')));
     else if (meta.heading) bits.push('📂 ' + esc(meta.heading));
     if (meta.block_type) bits.push(`<span style="font-family:ui-monospace,monospace">${esc(meta.block_type)}</span>`);
-    if (meta.unit_count && meta.unit_count > 1) bits.push(`${meta.unit_count} blocks`);
-    if (meta.oversized) bits.push('<span style="color:var(--bad)">oversized</span>');
+    if (meta.unit_count && meta.unit_count > 1) bits.push(`${meta.unit_count} ${UI_LANG === 'zh' ? '块' : 'blocks'}`);
+    if (meta.oversized) bits.push('<span style="color:var(--bad)">' + tr('oversized') + '</span>');
     if (meta.context_from_previous) bits.push('<span style="color:var(--accent)">ctx↑</span>');
     if (bits.length) structHtml = `<div style="font-size:10px;color:var(--text-dim);margin-bottom:3px;line-height:1.5;">${bits.join(' · ')}</div>`;
   }
@@ -1183,13 +1525,13 @@ function unitCard(i, text, sizeChars, meta, p) {
         <button class="bnd-btn ok ${cur==='ok'?'active':''}" onclick="setBndAnno('${esc(fp)}',${i},'ok');event.stopPropagation();">✓ ok</button>
         <button class="bnd-btn merge ${cur==='merge'?'active':''}" onclick="setBndAnno('${esc(fp)}',${i},'merge');event.stopPropagation();">↪ merge</button>
         <button class="bnd-btn split ${cur==='split'?'active':''}" onclick="setBndAnno('${esc(fp)}',${i},'split');event.stopPropagation();">✂ split</button>
-        ${cur ? '<button class="bnd-btn" onclick="setBndAnno(\''+esc(fp)+'\','+i+',\'\');event.stopPropagation();" style="margin-left:4px;">clear</button>' : ''}
+        ${cur ? '<button class="bnd-btn" onclick="setBndAnno(\''+esc(fp)+'\','+i+',\'\');event.stopPropagation();" style="margin-left:4px;">' + tr('clear') + '</button>' : ''}
       </div>`;
     }
   }
   return `${annoPrefix}<div style="border:1px solid var(--border);border-left:2px solid ${color};border-radius:4px;padding:8px;margin-bottom:6px;">
     <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);margin-bottom:3px;">
-      <span style="color:${color};font-weight:600;">Unit ${i}</span><span>${sizeChars} chars</span>
+      <span style="color:${color};font-weight:600;">${UI_LANG === 'zh' ? '单元 ' : 'Unit '}${i}</span><span>${sizeChars} ${UI_LANG === 'zh' ? '字符' : 'chars'}</span>
     </div>${structHtml}<div class="doc-text" style="font-size:11px;">${esc(text.slice(0, 600))}${text.length > 600 ? '\n...' : ''}</div>
   </div>`;
 }
@@ -1207,13 +1549,13 @@ renderAnnoPanel(f);
 function renderCorpusPie() {
   const dist = RUN_DATA.stats.corpus_distribution || {};
   const tiers = Object.keys(dist);
-  if (!tiers.length) { document.getElementById('corpusHint').textContent = ''; document.getElementById('corpusLegend').innerHTML = '<div class="empty">no data</div>'; return; }
-  const labels = tiers.map(t => dist[t].label || t);
+  if (!tiers.length) { document.getElementById('corpusHint').textContent = ''; document.getElementById('corpusLegend').innerHTML = '<div class="empty">' + esc(tr('no data')) + '</div>'; return; }
+  const labels = tiers.map(t => tierLabel(t, dist[t].label));
   const counts = tiers.map(t => dist[t].count || 0);
   const colors = tiers.map(t => dist[t].color || '#6b7280');
   const total = counts.reduce((a, b) => a + b, 0);
   const meaningful = tiers.filter(t => dist[t].is_meaningful).reduce((s, t) => s + (dist[t].count || 0), 0);
-  document.getElementById('corpusHint').textContent = meaningful + '/' + total + ' meaningful';
+  document.getElementById('corpusHint').textContent = meaningful + '/' + total + (UI_LANG === 'zh' ? ' 有效' : ' meaningful');
   const data = { labels, datasets: [{ data: counts, backgroundColor: colors.map(c => c + 'cc'), borderColor: colors, borderWidth: 1.5 }] };
   if (corpusPieChart) { corpusPieChart.data = data; corpusPieChart.update('none'); }
   else { corpusPieChart = new Chart(document.getElementById('corpusPie'), { type: 'doughnut', data, options: { responsive: true, maintainAspectRatio: false, cutout: '52%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => { const v = counts[ctx.dataIndex], pct = total ? (v / total * 100).toFixed(1) : 0; return labels[ctx.dataIndex] + ': ' + v + ' (' + pct + '%)'; } } } } } }); }
@@ -1226,21 +1568,22 @@ function renderCorpusPie() {
   const curFilt = (RUN_DATA.stats.quality_filtered || {}).overall;
   let driftHtml = '';
   if (prevSnap && prevSnap.run_id) {
-    let parts = ['Δ vs run ' + esc(String(prevSnap.run_id).slice(5, 21))];
+    let parts = [UI_LANG === 'zh' ? 'Δ 对比 run ' : 'Δ vs run ' + esc(String(prevSnap.run_id).slice(5, 21))];
+    if (UI_LANG === 'zh') parts[0] += esc(String(prevSnap.run_id).slice(5, 21));
     if (prevFilt != null && curFilt != null) {
       const dQuality = curFilt - prevFilt;
-      parts.push('filtered quality ' + (dQuality >= 0 ? '+' : '') + dQuality.toFixed(3));
+      parts.push((UI_LANG === 'zh' ? '过滤后质量 ' : 'filtered quality ') + (dQuality >= 0 ? '+' : '') + dQuality.toFixed(3));
     }
     if (prevSnap.total != null && total) {
-      parts.push('files ' + (total - prevSnap.total >= 0 ? '+' : '') + (total - prevSnap.total));
+      parts.push((UI_LANG === 'zh' ? '文件数 ' : 'files ') + (total - prevSnap.total >= 0 ? '+' : '') + (total - prevSnap.total));
     }
     driftHtml = '<div style="font-size:9px;color:var(--text-dim);margin-top:5px;border-top:1px solid var(--border);padding-top:4px;">' + parts.join(' · ') + '</div>';
   } else {
-    driftHtml = '<div style="font-size:9px;color:var(--text-dim);margin-top:5px;border-top:1px solid var(--border);padding-top:4px;">no previous run for drift diff</div>';
+    driftHtml = '<div style="font-size:9px;color:var(--text-dim);margin-top:5px;border-top:1px solid var(--border);padding-top:4px;">' + esc(tr('no previous run for drift diff')) + '</div>';
   }
   legend.innerHTML = tiers.map((t, i) => {
     const v = counts[i], pct = total ? (v / total * 100) : 0;
-    const me = dist[t].is_meaningful ? '' : '<span style="color:var(--text-dim);font-size:9px;"> excluded</span>';
+    const me = dist[t].is_meaningful ? '' : '<span style="color:var(--text-dim);font-size:9px;"> ' + (UI_LANG === 'zh' ? '已排除' : 'excluded') + '</span>';
     // drift delta for this tier
     let dHtml = '';
     const prevEntry = prevTiers[t];
@@ -1285,11 +1628,11 @@ function renderArchivePanel() {
     html += '<span style="font-family:ui-monospace,monospace;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;" title="' + esc(a.archive) + '">' + esc(String(a.archive || '').split('/').pop()) + '</span>';
     html += '<span style="font-family:ui-monospace,monospace;color:' + extColor + '" title="' + (zh ? '落盘/成员总数' : 'extracted/members') + '">' + (a.extracted ?? 0) + '/' + (a.members ?? 0) + '</span>';
     html += '</div>';
-    if (parts.length) html += '<div style="color:var(--warn);font-size:9px;margin-top:3px;">skipped: ' + esc(parts.join(' · ')) + '</div>';
+    if (parts.length) html += '<div style="color:var(--warn);font-size:9px;margin-top:3px;">' + esc(tr('skipped:')) + ' ' + esc(parts.join(' · ')) + '</div>';
     if (a.notes && a.notes.length) html += '<div style="color:var(--text-dim);font-size:9px;margin-top:2px;">' + esc(a.notes.join('; ')) + '</div>';
     html += '</div>';
     return html;
-  }).join('') || '<div class="empty">no data</div>';
+  }).join('') || '<div class="empty">' + esc(tr('no data')) + '</div>';
 }
 
 // ===================== Quality with drill-down =====================
@@ -1304,11 +1647,11 @@ function renderIssuesBlock(f) {
   const issues = (f && f.quality_issues) || [];
   const labels = RUN_DATA.dimension_labels || {};
   if (!issues.length) {
-    return '<div style="font-size:9px;color:var(--good);border:1px solid rgba(61,220,132,.25);border-radius:4px;padding:5px 6px;margin-bottom:8px;">✓ no quality issues detected for this doc</div>';
+    return '<div style="font-size:9px;color:var(--good);border:1px solid rgba(61,220,132,.25);border-radius:4px;padding:5px 6px;margin-bottom:8px;">✓ ' + esc(UI_LANG === 'zh' ? '该文档未发现质量问题' : 'no quality issues detected for this doc') + '</div>';
   }
   let html = '';
   for (const iss of issues) {
-    const dimLabel = labels[iss.dimension] || iss.dimension;
+    const dimLabelTxt = dimLabel(iss.dimension);
     // 严重度：score 距 threshold 距离；无分数时按 classification 降级
     let lv;
     if (iss.score != null && iss.threshold != null) lv = sevLevel(iss.score, iss.threshold);
@@ -1328,26 +1671,26 @@ function renderIssuesBlock(f) {
     const evIcon = expandedIssueDims.has(iss.dimension) ? '▾' : '▸';
     html += '<div style="border:1px solid ' + c + '66;border-left:3px solid ' + c + ';border-radius:4px;padding:4px 6px;margin-bottom:5px;background:' + c + '0a;">'
       + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;">'
-      + '<span style="font-size:10px;font-weight:600;color:' + c + ';">' + esc(dimLabel)
+      + '<span style="font-size:10px;font-weight:600;color:' + c + ';">' + esc(dimLabelTxt)
       + (iss.classification ? '<span style="font-size:8px;font-weight:400;color:var(--text-dim);margin-left:4px;">[' + esc(clsTitle[iss.classification] || iss.classification) + ']</span>' : '')
       + '</span>'
       + (formulaHtml ? '<span style="font-family:ui-monospace,monospace;font-size:9px;color:var(--text-dim);" title="score vs threshold">' + formulaHtml + '</span>' : '')
       + '</div>'
-      + (iss.message ? '<div style="font-size:9px;color:var(--text);opacity:.85;margin-top:2px;">' + esc(iss.message) + '</div>' : '');
+      + (iss.message ? '<div style="font-size:9px;color:var(--text);opacity:.85;margin-top:2px;">' + esc(dqrMsg(iss.message)) + '</div>' : '');
     const acts = iss.suggested_actions || [];
     if (acts.length) {
       html += '<div style="font-size:9px;color:var(--good);margin-top:3px;">→ ' + acts.map(a => esc(a)).join('<br>→ ') + '</div>';
     }
     // 证据层入口：点开看关联的 failure 实例（裁决 → 证据）
     if (linked.length) {
-      html += '<div style="font-size:9px;color:var(--accent);margin-top:3px;cursor:pointer;" onclick="toggleIssueEvidence(\'' + iss.dimension + '\')">' + evIcon + ' evidence · ' + linked.length + ' linked failure' + (linked.length > 1 ? 's' : '') + '</div>';
+      html += '<div style="font-size:9px;color:var(--accent);margin-top:3px;cursor:pointer;" onclick="toggleIssueEvidence(\'' + iss.dimension + '\')">' + evIcon + ' ' + (UI_LANG === 'zh' ? '证据 · ' : 'evidence · ') + linked.length + ' ' + (UI_LANG === 'zh' ? '关联失败' : 'linked failure') + (linked.length > 1 ? 's' : '') + '</div>';
       if (expandedIssueDims.has(iss.dimension)) {
         html += '<div class="drill-panel" style="margin-top:3px;">';
         for (const m of linked) {
           const human = humanizeFailure(m.mode);
           html += '<div class="drill-item"><span style="color:var(--text);">' + esc(human.title + (m.count > 1 ? ' ×' + m.count : '')) + '</span> — ' + esc(human.impact) + '</div>';
         }
-        html += '<div class="drill-item" style="color:var(--text-dim);">unit 级明细可在 Scores 面板点击维度名 drill down</div></div>';
+        html += '<div class="drill-item" style="color:var(--text-dim);">' + (UI_LANG === 'zh' ? 'unit 级明细可在 Scores 面板点击维度名 drill down' : 'unit-level details: click a dimension name in the Scores panel to drill down') + '</div></div>';
       }
     }
     html += '</div>';
@@ -1372,15 +1715,15 @@ function renderWarningTiering() {
   html += '<div style="margin-bottom:7px;">' + (wt.tier_table || []).map(row =>
     `<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px solid var(--border);">`
     + `<span><b style="color:var(--accent);">${row.source}</b> · <b style="color:${row.source === 'rse' ? tierColor(row.tier) : 'var(--text-dim)'};">${esc(row.tier)}</b></span>`
-    + `<span style="color:var(--text-dim);">${row.instances} 条${row.distinct !== row.instances ? ' · ' + row.distinct + ' 型' : ''} · ${row.docs} 文档</span></div>`
+    + `<span style="color:var(--text-dim);">${row.instances}${UI_LANG === 'zh' ? ' 条' : ' occurrences'}${row.distinct !== row.instances ? ' · ' + row.distinct + (UI_LANG === 'zh' ? ' 型' : ' types') : ''} · ${row.docs}${UI_LANG === 'zh' ? ' 文档' : ' docs'}</span></div>`
   ).join('') + '</div>';
   // DQR 模板明细（事实播报，同型聚合 + 样例）
   const dqr = wt.dqr || {};
   if (dqr.distinct_templates) {
-    html += `<div style="margin:8px 0 3px;font-size:9px;text-transform:uppercase;letter-spacing:.3px;color:var(--text-dim);">${UI_LANG === 'zh' ? 'DQR 事实播报' : 'DQR observations'} · ${dqr.total_strings} → ${dqr.distinct_templates} 型</div>`;
+    html += `<div style="margin:8px 0 3px;font-size:9px;text-transform:uppercase;letter-spacing:.3px;color:var(--text-dim);">${UI_LANG === 'zh' ? 'DQR 事实播报' : 'DQR observations'} · ${dqr.total_strings} → ${dqr.distinct_templates} ${UI_LANG === 'zh' ? '型' : 'types'}</div>`;
     html += (dqr.templates || []).map(t =>
       `<div style="padding:3px 0;border-bottom:1px solid rgba(42,47,61,.5);">`
-      + `<div style="display:flex;justify-content:space-between;gap:8px;"><span>${esc(t.template)}</span><span style="color:var(--text-dim);white-space:nowrap;">${t.instances}× · ${t.docs} docs</span></div>`
+      + `<div style="display:flex;justify-content:space-between;gap:8px;"><span>${esc(t.template)}</span><span style="color:var(--text-dim);white-space:nowrap;">${t.instances}× · ${t.docs} ${UI_LANG === 'zh' ? '篇文档' : 'docs'}</span></div>`
       + (t.samples || []).map(s => `<div style="font-size:9px;color:var(--text-dim);margin-top:1px;">↳ ${esc(s.doc)}: ${esc(s.text)}</div>`).join('')
       + `</div>`
     ).join('');
@@ -1408,24 +1751,24 @@ const gate = rse.gate_dist || {};
 function renderIssuesPanel(f) {
   const body = document.getElementById('issuesBody');
   const hint = document.getElementById('issuesHint');
-  if (!f) { hint.textContent = ''; body.innerHTML = '<div class="empty">no file</div>'; return; }
+  if (!f) { hint.textContent = ''; body.innerHTML = '<div class="empty">' + esc(tr('no file')) + '</div>'; return; }
   let html = '';
   // 解析失败：最高优先级红卡
   if (!f.success) {
     html += '<div style="border:1px solid ' + SEV.critical + '66;border-left:3px solid ' + SEV.critical + ';border-radius:4px;padding:4px 6px;margin-bottom:6px;">'
-      + '<div style="font-size:10px;font-weight:600;color:' + SEV.critical + ';">Parse Failed</div>'
-      + '<div style="font-size:9px;color:var(--text);opacity:.85;">' + esc(f.error || 'unknown error') + '</div></div>';
+      + '<div style="font-size:10px;font-weight:600;color:' + SEV.critical + ';">' + esc(tr('Parse Failed')) + '</div>'
+      + '<div style="font-size:9px;color:var(--text);opacity:.85;">' + esc(f.error || (UI_LANG === 'zh' ? '未知错误' : 'unknown error')) + '</div></div>';
   }
   html += renderIssuesBlock(f);
   // 输入层备注（doc quality，锅不在 chunker）——有问题才显示
   const dq = f.doc_quality || {};
-  const dqWarns = ((dq.issues || []).slice(0, 3)).map(s => (s.dimension || 'quality') + ': ' + (s.message || ''));
+  const dqWarns = ((dq.issues || []).slice(0, 3)).map(s => (s.dimension || 'quality') + ': ' + dqrMsg(s.message));
   const dqMeta = dq.metadata || {};
-  if (dqMeta.has_hidden_unicode) dqWarns.push('Hidden Unicode');
-  if (dqMeta.has_ansi_escape) dqWarns.push('ANSI Escape');
+if (dqMeta.has_hidden_unicode) dqWarns.push(UI_LANG === 'zh' ? '隐藏 Unicode' : 'Hidden Unicode');
+if (dqMeta.has_ansi_escape) dqWarns.push(UI_LANG === 'zh' ? 'ANSI 转义' : 'ANSI Escape');
   if (dqWarns.length) {
     html += '<div style="font-size:9px;color:var(--text-dim);margin-top:8px;border-top:1px solid var(--border);padding-top:5px;">'
-      + '<span style="text-transform:uppercase;letter-spacing:.3px;">Input Quality</span>（doc 本身问题，与分块无关） doc_quality=' + (dq.overall != null ? dq.overall.toFixed(2) : '—')
+      + '<span style="text-transform:uppercase;letter-spacing:.3px;">' + esc(tr('Input Quality')) + (UI_LANG === 'zh' ? '（doc 本身问题，与分块无关）' : ' (doc-level issues, unrelated to chunking)') + '</span> doc_quality=' + (dq.overall != null ? dq.overall.toFixed(2) : '—')
       + '<div style="margin-top:2px;line-height:1.6;">' + dqWarns.map(w => esc(w)).join('<br>') + '</div></div>';
   }
   // 未构成 issue 的 failure 记录：汇总一行，不抢戏
@@ -1433,11 +1776,11 @@ function renderIssuesPanel(f) {
   for (const iss of (f.quality_issues || [])) (DIM_FAILURE_MAP[iss.dimension] || []).forEach(m => consumed.add(m.mode));
   const rest = (f.failure_modes || []).filter(m => !consumed.has(m.mode));
   if (rest.length) {
-    html += '<div style="font-size:9px;color:var(--text-dim);margin-top:6px;">另有 ' + rest.length + ' 条未构成 issue 的 failure 记录（' + rest.map(m => esc(humanizeFailure(m.mode).title + (m.count > 1 ? '×' + m.count : ''))).join('、') + '），完整明细见 debug 层</div>';
+    html += '<div style="font-size:9px;color:var(--text-dim);margin-top:6px;">' + (UI_LANG === 'zh' ? '另有 ' + rest.length + ' 条未构成 issue 的 failure 记录（' + rest.map(m => esc(humanizeFailure(m.mode).title + (m.count > 1 ? '×' + m.count : ''))).join('、') + '），完整明细见 debug 层' : 'Plus ' + rest.length + ' failure record(s) not promoted to issues (' + rest.map(m => esc(humanizeFailure(m.mode).title + (m.count > 1 ? '×' + m.count : ''))).join(', ') + '). Full details in the debug layer') + '</div>';
   }
   body.innerHTML = html;
   const n = (f.quality_issues || []).length;
-  hint.textContent = n ? n + ' issue' + (n > 1 ? 's' : '') : 'clean';
+  hint.textContent = n ? n + ' issue' + (n > 1 ? 's' : '') : (UI_LANG === 'zh' ? '无问题' : 'clean');
 }
 
 function toggleIssueEvidence(dim) {
@@ -1465,16 +1808,16 @@ function renderQualityScores(f) {
   hint.textContent = meaningfulCount + '/' + totalCount + ' docs';
   renderRadar(f);
 
-  if (filtered == null) { barsEl.innerHTML = '<div class="empty">no filtered quality</div>'; return; }
+  if (filtered == null) { barsEl.innerHTML = '<div class="empty">' + esc(tr('no filtered quality')) + '</div>'; return; }
 
   let html = '';
   // Score cards（本面板只讲现状：分数 + 雷达 + 问题维度；issues 在隔壁 Issues 面板）
   if (fileQuality != null) {
     const fileColor = fileQuality >= filtered ? 'var(--good)' : 'var(--bad)';
     html += '<div style="display:flex;gap:6px;margin-bottom:8px;">'
-      + '<div style="flex:1;text-align:center;border:1px solid rgba(255,176,32,.3);border-radius:4px;padding:4px 2px;"><div style="font-size:8px;color:var(--text-dim);">File</div><div style="font-family:ui-monospace,monospace;font-size:13px;font-weight:600;color:' + fileColor + ';">' + fileQuality.toFixed(3) + confDot(f) + '</div></div>'
-      + '<div style="flex:1;text-align:center;border:1px solid rgba(255,140,0,.3);border-radius:4px;padding:4px 2px;"><div style="font-size:8px;color:var(--text-dim);">Overall</div><div style="font-family:ui-monospace,monospace;font-size:13px;font-weight:600;color:#ff8c00;">' + overall.toFixed(3) + '</div></div>'
-      + '<div style="flex:1;text-align:center;border:1px solid rgba(61,220,132,.3);border-radius:4px;padding:4px 2px;"><div style="font-size:8px;color:var(--text-dim);">Filtered</div><div style="font-family:ui-monospace,monospace;font-size:13px;font-weight:600;color:var(--good);">' + filtered.toFixed(3) + '</div></div>'
+      + '<div style="flex:1;text-align:center;border:1px solid rgba(255,176,32,.3);border-radius:4px;padding:4px 2px;"><div style="font-size:8px;color:var(--text-dim);">' + esc(tr('File')) + '</div><div style="font-family:ui-monospace,monospace;font-size:13px;font-weight:600;color:' + fileColor + ';">' + fileQuality.toFixed(3) + confDot(f) + '</div></div>'
+      + '<div style="flex:1;text-align:center;border:1px solid rgba(255,140,0,.3);border-radius:4px;padding:4px 2px;"><div style="font-size:8px;color:var(--text-dim);">' + esc(tr('Overall')) + '</div><div style="font-family:ui-monospace,monospace;font-size:13px;font-weight:600;color:#ff8c00;">' + overall.toFixed(3) + '</div></div>'
+      + '<div style="flex:1;text-align:center;border:1px solid rgba(61,220,132,.3);border-radius:4px;padding:4px 2px;"><div style="font-size:8px;color:var(--text-dim);">' + esc(tr('Filtered')) + '</div><div style="font-family:ui-monospace,monospace;font-size:13px;font-weight:600;color:var(--good);">' + filtered.toFixed(3) + '</div></div>'
       + '</div>';
   }
 
@@ -1491,9 +1834,9 @@ function renderQualityScores(f) {
     // 问题维度按严重度排序：critical → poor → fair → unknown
     const order = { critical: 0, poor: 1, fair: 2, unknown: 3, ok: 4 };
     problemDims.sort((a, b) => (order[sevMap[a]] ?? 9) - (order[sevMap[b]] ?? 9));
-    html += '<div style="font-size:9px;color:var(--text-dim);margin:6px 0 4px;text-transform:uppercase;letter-spacing:.3px;border-top:1px solid var(--border);padding-top:6px;">Dimensions <span style="font-size:8px;">(click ▸ to drill down)</span></div>';
+    html += '<div style="font-size:9px;color:var(--text-dim);margin:6px 0 4px;text-transform:uppercase;letter-spacing:.3px;border-top:1px solid var(--border);padding-top:6px;">' + esc(tr('Dimensions')) + ' <span style="font-size:8px;">' + (UI_LANG === 'zh' ? '（点 ▸ 下钻）' : '(click ▸ to drill down)') + '</span></div>';
     if (okDims.length) {
-      html += '<div style="font-size:9px;color:var(--good);margin-bottom:6px;" title="' + okDims.map(d => esc(labels[d])).join(' · ') + '">✓ ' + okDims.length + '/' + dimKeysArr.length + ' dims healthy</div>';
+      html += '<div style="font-size:9px;color:var(--good);margin-bottom:6px;" title="' + okDims.map(d => esc(dimLabel(d))).join(' · ') + '">✓ ' + okDims.length + '/' + dimKeysArr.length + (UI_LANG === 'zh' ? ' 维度健康' : ' dims healthy') + '</div>';
     }
     for (const dim of problemDims) {
       const lv = sevMap[dim];
@@ -1513,7 +1856,7 @@ function renderQualityScores(f) {
 
       html += `<div style="margin-bottom:6px;border:1px solid ${c}44;border-radius:3px;padding:3px 4px;">`
         + `<div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:2px;cursor:pointer;" onclick="toggleDrill('${dim}')">`
-        + `<span style="color:${c};font-weight:600;">${drillIcon} ${esc(labels[dim])} ${zBadge}</span>`
+        + `<span style="color:${c};font-weight:600;">${drillIcon} ${esc(dimLabel(dim))} ${zBadge}</span>`
         + `<span style="font-family:ui-monospace,monospace;color:${c};">${cVal != null ? cVal.toFixed(2) : '—'}</span></div>`
         + '<div style="display:flex;gap:4px;align-items:center;">'
         + '<div style="position:relative;flex:1;height:5px;background:var(--panel-2);border-radius:3px;">'
@@ -1525,17 +1868,17 @@ function renderQualityScores(f) {
 
       // Drill-down evidence
       if (activeDrillDim === dim && f) {
-        html += renderDrillEvidence(dim, f, labels[dim]);
+        html += renderDrillEvidence(dim, f, dimLabel(dim));
       }
       html += '</div>';
     }
   } else if (dimKeysArr.length) {
-    html += '<div class="empty" style="font-size:9px;">no per-file dimensions — showing corpus averages in radar</div>';
+    html += '<div class="empty" style="font-size:9px;">' + (UI_LANG === 'zh' ? '无单文件维度，雷达中展示语料均值' : 'no per-file dimensions — showing corpus averages in radar') + '</div>';
   }
 
   // Filtered confidence
   if (filt.confidence != null) {
-    html += '<div class="metric" style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px;"><span class="mk">Filt. Conf.</span><span class="mbar"><span class="mfill" style="width:' + (filt.confidence * 100) + '%;background:var(--text-dim);"></span></span><span class="mv">' + filt.confidence.toFixed(3) + '</span></div>';
+    html += '<div class="metric" style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px;"><span class="mk">' + esc(tr('Filt. Conf.')) + '</span><span class="mbar"><span class="mfill" style="width:' + (filt.confidence * 100) + '%;background:var(--text-dim);"></span></span><span class="mv">' + filt.confidence.toFixed(3) + '</span></div>';
   }
 
   barsEl.innerHTML = html;
@@ -1553,14 +1896,14 @@ function renderDrillEvidence(dim, f, label) {
   const failures = (f.failure_modes || []).filter(m => modes.includes(m.mode));
   let items = failures.map(m => ({ unit: -1, issue: `${humanizeFailure(m.mode).title} × ${m.count} — ${humanizeFailure(m.mode).impact}` }));
 
-  if (!items.length) items.push({ unit: -1, issue: 'no failure-mode evidence mapped for this dimension (heuristic checks removed with markdown re-parsing)' });
+  if (!items.length) items.push({ unit: -1, issue: UI_LANG === 'zh' ? '此维度未映射到 failure-mode 证据（随 markdown 重解析移除了 heuristic 检查）' : 'no failure-mode evidence mapped for this dimension (heuristic checks removed with markdown re-parsing)' });
 
-  let html = '<div class="drill-panel"><div class="drill-title">▸ Evidence for ' + esc(label) + '</div>';
+  let html = '<div class="drill-panel"><div class="drill-title">▸ ' + (UI_LANG === 'zh' ? esc(label) + ' 的证据' : 'Evidence for ' + esc(label)) + '</div>';
   for (const it of items.slice(0, 8)) {
-    const unitLabel = it.unit >= 0 ? `Unit ${it.unit}` : 'global';
+    const unitLabel = it.unit >= 0 ? (UI_LANG === 'zh' ? '单元 ' + it.unit : `Unit ${it.unit}`) : (UI_LANG === 'zh' ? '全局' : 'global');
     html += `<div class="drill-item"><span style="color:var(--text);">${esc(unitLabel)}</span> — ${esc(it.issue)}</div>`;
   }
-  if (items.length > 8) html += `<div class="drill-item" style="color:var(--text-dim);">... and ${items.length - 8} more</div>`;
+  if (items.length > 8) html += `<div class="drill-item" style="color:var(--text-dim);">... ${UI_LANG === 'zh' ? '另有 ' + (items.length - 8) + ' 条' : 'and ' + (items.length - 8) + ' more'}</div>`;
   html += '</div>';
   return html;
 }
@@ -1578,10 +1921,10 @@ function renderRadar(f) {
   // This File：点的颜色 = 该维度严重度（哪个角是红的一眼可见）；无文件分数时退回蓝
   const fileColors = keys.map(k => hasFileDims ? SEV[dimSeverity(f, k)] : '#4a9eff');
   const fileBg = keys.map(k => { const c = fileColors[keys.indexOf(k)]; return c + '26'; });
-  const data = { labels: keys.map(k => labels[k]), datasets: [
-    { label: 'This File', data: keys.map(k => dims[k] ?? 0), backgroundColor: hasFileDims ? fileBg : 'rgba(74,158,255,.15)', borderColor: '#4a9eff', pointBackgroundColor: fileColors, pointBorderColor: fileColors, pointRadius: 2.5, borderWidth: 1.5 },
-    { label: 'All Avg', data: keys.map(k => RUN_DATA.avg_dimensions[k] ?? 0), backgroundColor: 'rgba(255,140,0,.06)', borderColor: '#ff8c00', pointRadius: 0, borderWidth: 1, borderDash: [4,3] },
-    { label: 'Normal Avg', data: keys.map(k => filtDims[k] ?? 0), backgroundColor: 'rgba(61,220,132,.06)', borderColor: '#3ddc84', pointRadius: 0, borderWidth: 1, borderDash: [4,3] },
+  const data = { labels: keys.map(k => dimLabel(k)), datasets: [
+    { label: UI_LANG === 'zh' ? '本文件' : 'This File', data: keys.map(k => dims[k] ?? 0), backgroundColor: hasFileDims ? fileBg : 'rgba(74,158,255,.15)', borderColor: '#4a9eff', pointBackgroundColor: fileColors, pointBorderColor: fileColors, pointRadius: 2.5, borderWidth: 1.5 },
+    { label: UI_LANG === 'zh' ? '全部均值' : 'All Avg', data: keys.map(k => RUN_DATA.avg_dimensions[k] ?? 0), backgroundColor: 'rgba(255,140,0,.06)', borderColor: '#ff8c00', pointRadius: 0, borderWidth: 1, borderDash: [4,3] },
+    { label: UI_LANG === 'zh' ? '正常均值' : 'Normal Avg', data: keys.map(k => filtDims[k] ?? 0), backgroundColor: 'rgba(61,220,132,.06)', borderColor: '#3ddc84', pointRadius: 0, borderWidth: 1, borderDash: [4,3] },
   ]};
   if (radarChart) { radarChart.data = data; radarChart.update('none'); return; }
   radarChart = new Chart(document.getElementById('radar'), { type: 'radar', data, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#9aa0ac', font: { size: 9 }, boxWidth: 8, padding: 4 } } }, scales: { r: { min: 0, max: 1, ticks: { display: false, stepSize: .25 }, grid: { color: '#2a2f3d' }, angleLines: { color: '#2a2f3d' }, pointLabels: { color: '#9aa0ac', font: { size: 9 } } } } } });
@@ -1606,7 +1949,7 @@ function renderQualityAnalysis() {
     if (qualityDistChart) qualityDistChart.destroy();
     qualityDistChart = new Chart(document.getElementById('qualityDistChart'), {
       type: 'bar',
-      data: { labels: ['0-0.2', '0.2-0.4', '0.4-0.6', '0.6-0.8', '0.8-1.0'], datasets: [{ label: 'Files', data: counts, backgroundColor: ['#ff5c5c', '#ffb020', '#ff8c00', '#4a9eff', '#3ddc84'], borderRadius: 3 }] },
+      data: { labels: ['0-0.2', '0.2-0.4', '0.4-0.6', '0.6-0.8', '0.8-1.0'], datasets: [{ label: tr('Files'), data: counts, backgroundColor: ['#ff5c5c', '#ffb020', '#ff8c00', '#4a9eff', '#3ddc84'], borderRadius: 3 }] },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#9aa0ac', font: { size: 9 } }, grid: { color: '#2a2f3d' } }, x: { ticks: { color: '#9aa0ac', font: { size: 9 } }, grid: { display: false } } } }
     });
   }
@@ -1618,8 +1961,8 @@ function renderQualityAnalysis() {
     if (pts.length && dimCorrChart) dimCorrChart.destroy();
     dimCorrChart = new Chart(document.getElementById('dimCorrChart'), {
       type: 'scatter',
-      data: { datasets: [{ label: RUN_DATA.dimension_labels[d1] + ' vs ' + RUN_DATA.dimension_labels[d2], data: pts, backgroundColor: 'rgba(74,158,255,.5)', pointRadius: 3 }] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: RUN_DATA.dimension_labels[d1], color: '#9aa0ac', font: { size: 9 } }, min: 0, max: 1, ticks: { color: '#9aa0ac', font: { size: 9 } }, grid: { color: '#2a2f3d' } }, y: { title: { display: true, text: RUN_DATA.dimension_labels[d2], color: '#9aa0ac', font: { size: 9 } }, min: 0, max: 1, ticks: { color: '#9aa0ac', font: { size: 9 } }, grid: { color: '#2a2f3d' } } } }
+data: { datasets: [{ label: dimLabel(d1) + ' vs ' + dimLabel(d2), data: pts, backgroundColor: 'rgba(74,158,255,.5)', pointRadius: 3 }] },
+options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: dimLabel(d1), color: '#9aa0ac', font: { size: 9 } }, min: 0, max: 1, ticks: { color: '#9aa0ac', font: { size: 9 } }, grid: { color: '#2a2f3d' } }, y: { title: { display: true, text: dimLabel(d2), color: '#9aa0ac', font: { size: 9 } }, min: 0, max: 1, ticks: { color: '#9aa0ac', font: { size: 9 } }, grid: { color: '#2a2f3d' } } } }
     });
   }
 
@@ -1630,11 +1973,22 @@ function renderQualityAnalysis() {
     if (pts.length && humanCorrChart) humanCorrChart.destroy();
     humanCorrChart = new Chart(document.getElementById('humanCorrChart'), {
       type: 'scatter',
-      data: { datasets: [{ label: 'Quality vs Human', data: pts, backgroundColor: 'rgba(61,220,132,.5)', pointRadius: 4 }] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: 'Quality Score', color: '#9aa0ac', font: { size: 9 } }, min: 0, max: 1, ticks: { color: '#9aa0ac', font: { size: 9 } }, grid: { color: '#2a2f3d' } }, y: { title: { display: true, text: 'Human Score', color: '#9aa0ac', font: { size: 9 } }, min: 0, max: 1, ticks: { color: '#9aa0ac', font: { size: 9 } }, grid: { color: '#2a2f3d' } } } }
+      data: { datasets: [{ label: UI_LANG === 'zh' ? '质量 vs 人工' : 'Quality vs Human', data: pts, backgroundColor: 'rgba(61,220,132,.5)', pointRadius: 4 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: UI_LANG === 'zh' ? '质量分' : 'Quality Score', color: '#9aa0ac', font: { size: 9 } }, min: 0, max: 1, ticks: { color: '#9aa0ac', font: { size: 9 } }, grid: { color: '#2a2f3d' } }, y: { title: { display: true, text: UI_LANG === 'zh' ? '人工分' : 'Human Score', color: '#9aa0ac', font: { size: 9 } }, min: 0, max: 1, ticks: { color: '#9aa0ac', font: { size: 9 } }, grid: { color: '#2a2f3d' } } } }
     });
-  } else if (document.getElementById('humanCorrChart')) {
-    document.getElementById('humanCorrChart').parentElement.innerHTML = '<div class="empty" style="height:100%;display:flex;align-items:center;justify-content:center;">No human evaluation data</div>';
+  } else {
+    const canvas = document.getElementById('humanCorrChart');
+    const host = canvas ? canvas.parentElement : document.querySelector('#qualityAnalysisPanel .i18n-empty-ph')?.parentElement;
+    if (host) {
+      // 用 innerHTML 覆盖父容器会永久移除 canvas：二次重渲染（切语言）时这里不再命中，
+      // 空态文案就停在旧语言。改为只换文本节点，保留占位结构。
+      let ph = host.querySelector('.i18n-empty-ph');
+      if (!ph) {
+        host.innerHTML = '<div class="empty i18n-empty-ph" style="height:100%;display:flex;align-items:center;justify-content:center;"></div>';
+        ph = host.querySelector('.i18n-empty-ph');
+      }
+      ph.textContent = tr('No human evaluation data');
+    }
   }
 
   // Summary text
@@ -1642,12 +1996,12 @@ function renderQualityAnalysis() {
   if (qualityValues.length) {
     const avg = qualityValues.reduce((a, b) => a + b, 0) / qualityValues.length;
     const good = qualityValues.filter(v => v >= 0.7).length;
-    summary.push(`Avg Quality: ${avg.toFixed(3)} · ${good}/${qualityValues.length} files ≥ 0.7`);
+    summary.push(UI_LANG === 'zh' ? `平均质量：${avg.toFixed(3)} · ${good}/${qualityValues.length} 文件 ≥ 0.7` : `Avg Quality: ${avg.toFixed(3)} · ${good}/${qualityValues.length} files ≥ 0.7`);
   }
   if (hasHuman) {
     const he = RUN_DATA.human_evaluations;
     const corr = he.length > 1 ? computePearson(he.map(h => h.quality_score), he.map(h => h.human_score)) : 0;
-    summary.push(`Human correlation: r=${corr.toFixed(3)} (n=${he.length})`);
+    summary.push(UI_LANG === 'zh' ? `人工相关性：r=${corr.toFixed(3)}（n=${he.length}）` : `Human correlation: r=${corr.toFixed(3)} (n=${he.length})`);
   }
   document.getElementById('qualitySummaryBody').innerHTML = summary.join('<br>');
 }
@@ -1666,7 +2020,7 @@ function renderOpt(f) {
   const body = document.getElementById('optBody');
   const p = BASE_POLICY;
   const hint = document.getElementById('optHint');
-  if (!f) { body.innerHTML = '<div class="empty">no file</div>'; return; }
+  if (!f) { body.innerHTML = '<div class="empty">' + esc(tr('no file')) + '</div>'; return; }
   let optRecHtml = renderOptimizerRecs(p);
   hint.textContent = '';
   // packaging 统计：base units（事实源：内嵌 representation payload，file:// 下可靠）
@@ -1678,37 +2032,37 @@ function renderOpt(f) {
   const over = sizes.filter(t => t > p.hard).length;
   const tiny = sizes.filter(t => t < p.soft * 0.3).length;
   const unitTotal = baseG ? baseG.unit_count : f.chunk_count;
-  const sampledNote = baseG && baseG.truncated ? 'showing ' + sizes.length + ' of ' + unitTotal : String(f.chunk_count);
-  body.innerHTML = optRecHtml + sectionHead('Current Packaging', 'base units from embedded representation')
-    + statRow('units', unitTotal, sampledNote)
-    + statRow('avg size (chars)', Math.round(avg), 'target ' + p.soft)
-    + statRow('over hard', over, over ? '⚠' : '✓')
-    + statRow('tiny chunks', tiny, tiny ? '⚠' : '✓');
+  const sampledNote = baseG && baseG.truncated ? (UI_LANG === 'zh' ? '显示 ' + sizes.length + ' / ' + unitTotal + ' 个' : 'showing ' + sizes.length + ' of ' + unitTotal) : String(f.chunk_count);
+  body.innerHTML = optRecHtml + sectionHead(tr('Current Packaging'), UI_LANG === 'zh' ? '来自内嵌分块数据的 base 单元' : 'base units from embedded representation')
+    + statRow(tr('units'), unitTotal, sampledNote)
+    + statRow(tr('avg size (chars)'), Math.round(avg), (UI_LANG === 'zh' ? '目标 ' : 'target ') + p.soft)
+    + statRow(tr('over hard'), over, over ? '⚠' : '✓')
+    + statRow(tr('tiny chunks'), tiny, tiny ? '⚠' : '✓');
 }
 
 // ===================== Optimizer recommendations（run 内冷路径搜索） =====================
 function renderOptimizerRecs(p) {
   const opt = RUN_DATA.stats.optimization_summary || {};
   if (!opt || !opt.sampled_files) return '';
-  if (opt.error) return `<div style="font-size:10px;color:var(--warn);border:1px dashed var(--warn);border-radius:4px;padding:6px 8px;margin-bottom:8px;">optimizer error: ${esc(opt.error)}</div>`;
+  if (opt.error) return `<div style="font-size:10px;color:var(--warn);border:1px dashed var(--warn);border-radius:4px;padding:6px 8px;margin-bottom:8px;">${UI_LANG === 'zh' ? '优化器错误' : 'optimizer error'}: ${esc(opt.error)}</div>`;
   const rec = opt.global_recommendation || {};
   let html = '<div style="border:1px solid rgba(255,176,32,.3);background:rgba(255,176,32,.05);border-radius:4px;padding:7px 9px;margin-bottom:8px;">';
-  html += '<div style="font-size:10px;font-weight:600;color:var(--warn);margin-bottom:4px;">⚡ Optimizer suggestions <span style="font-weight:400;color:var(--text-dim);">(' + opt.sampled_files + ' files, ' + esc(opt.mode || '') + ', advisory only)</span></div>';
+  html += '<div style="font-size:10px;font-weight:600;color:var(--warn);margin-bottom:4px;">⚡ ' + (UI_LANG === 'zh' ? '优化器建议' : 'Optimizer suggestions') + ' <span style="font-weight:400;color:var(--text-dim);">(' + opt.sampled_files + (UI_LANG === 'zh' ? ' 文件，' : ' files, ') + esc(opt.mode || '') + (UI_LANG === 'zh' ? '，仅供参考)' : ', advisory only)') + '</span></div>';
   if (rec.chunk_size_median != null) {
     const curSoft = p.soft, sugSoft = Math.round(rec.chunk_size_median);
     const diff = sugSoft - curSoft;
-    html += statRow('suggested soft', sugSoft, diff === 0 ? '≈ current' : (diff > 0 ? '+' : '') + diff + ' vs current');
+    html += statRow(UI_LANG === 'zh' ? '建议 soft' : 'suggested soft', sugSoft, diff === 0 ? (UI_LANG === 'zh' ? '≈ 当前' : '≈ current') : (diff > 0 ? '+' : '') + diff + (UI_LANG === 'zh' ? ' 相对当前' : ' vs current'));
   }
-  if (rec.overlap_median != null) html += statRow('suggested overlap', rec.overlap_median, rec.overlap_median === 0 ? 'none' : '');
+  if (rec.overlap_median != null) html += statRow(UI_LANG === 'zh' ? '建议 overlap' : 'suggested overlap', rec.overlap_median, rec.overlap_median === 0 ? (UI_LANG === 'zh' ? '无' : 'none') : '');
   if (rec.boundary_mode) {
     const votes = Object.entries(rec.boundary_votes || {}).map(([b, n]) => b + '×' + n).join(' ');
-    html += statRow('suggested boundary', rec.boundary_mode, votes);
+    html += statRow(UI_LANG === 'zh' ? '建议 boundary' : 'suggested boundary', rec.boundary_mode, votes);
   }
-  if (rec.scale_median) html += statRow('suggested scale', rec.scale_median, '');
+  if (rec.scale_median) html += statRow(UI_LANG === 'zh' ? '建议 scale' : 'suggested scale', rec.scale_median, '');
   const cats = opt.per_category || {};
   const catKeys = Object.keys(cats);
   if (catKeys.length) {
-    html += '<div style="font-size:9px;color:var(--text-dim);margin:4px 0 2px;">per category (best vs baseline)</div>';
+    html += '<div style="font-size:9px;color:var(--text-dim);margin:4px 0 2px;">' + esc(tr('per category (best vs baseline)')) + '</div>';
     for (const cat of catKeys.slice(0, 5)) {
       for (const e of cats[cat].slice(0, 2)) {
         const bs = e.best_strategy || {};
@@ -1757,11 +2111,11 @@ function renderAnnoPanel(f) {
       details.push(`<span style="color:${verdict==='ok'?'var(--good)':verdict==='merge'?'var(--warn)':'var(--bad)'};">bnd ${idx-1}↔${idx} ${label}</span>`);
     } else {
       stale++;
-      details.push(`<span style="color:var(--text-dim);text-decoration:line-through;" title="此边界已不存在（unit 数量变化）">bnd ${idx-1}↔${idx} ${label}</span>`);
+      details.push(`<span style="color:var(--text-dim);text-decoration:line-through;" title="${UI_LANG === 'zh' ? '此边界已不存在（unit 数量变化）' : 'boundary no longer exists (unit count changed)'}">bnd ${idx-1}↔${idx} ${label}</span>`);
     }
   }
 
-  hint.textContent = stats.total + ' annos · ' + consistent + ' consistent / ' + stale + ' stale';
+  hint.textContent = stats.total + (UI_LANG === 'zh' ? ' 标注 · ' : ' annos · ') + consistent + (UI_LANG === 'zh' ? ' 有效 / ' : ' consistent / ') + stale + (UI_LANG === 'zh' ? ' 失效' : ' stale');
   let html = '';
   // 摘要
   html += '<div style="display:flex;gap:8px;margin-bottom:6px;font-size:10px;">';
@@ -1771,16 +2125,16 @@ function renderAnnoPanel(f) {
   html += '</div>';
   // 回归核对
   if (stale > 0) {
-    html += `<div style="font-size:10px;color:var(--warn);margin-bottom:4px;">⚠ ${stale} 条标注的边界在本 run 中已不存在（unit 数量从标注时变化），仅 ${consistent} 条仍有效</div>`;
+    html += `<div style="font-size:10px;color:var(--warn);margin-bottom:4px;">⚠ ${UI_LANG === 'zh' ? stale + ' 条标注的边界在本 run 中已不存在（unit 数量从标注时变化），仅 ' + consistent + ' 条仍有效' : stale + ' annotated boundary(ies) no longer exist in this run (unit count changed since annotation), only ' + consistent + ' still valid'}</div>`;
   } else if (consistent > 0) {
-    html += `<div style="font-size:10px;color:var(--good);margin-bottom:4px;">✓ 所有 ${consistent} 条标注的边界在本 run 中仍然有效</div>`;
+    html += `<div style="font-size:10px;color:var(--good);margin-bottom:4px;">✓ ${UI_LANG === 'zh' ? '所有 ' + consistent + ' 条标注的边界在本 run 中仍然有效' : 'all ' + consistent + ' annotated boundaries remain valid in this run'}</div>`;
   }
   // 明细
   if (details.length) {
     html += '<div style="font-size:9px;color:var(--text-dim);line-height:1.8;max-height:80px;overflow-y:auto;">' + details.join(' · ') + '</div>';
   }
   // 导出
-  html += '<button class="btn ghost" style="width:100%;margin-top:6px;font-size:10px;" onclick="exportBoundaryAnnos()">Export All Boundary Annotations</button>';
+  html += '<button class="btn ghost" style="width:100%;margin-top:6px;font-size:10px;" onclick="exportBoundaryAnnos()">' + (UI_LANG === 'zh' ? '导出全部边界标注' : 'Export All Boundary Annotations') + '</button>';
   body.innerHTML = html;
 }
 
@@ -1833,7 +2187,7 @@ function annoStatsForFile(filePath) {
 
 function exportBoundaryAnnos() {
   const count = Object.keys(boundaryAnnos).length;
-  if (!count) { alert('还没有标注任何边界。'); return; }
+  if (!count) { alert(UI_LANG === 'zh' ? '还没有标注任何边界。' : 'No boundaries annotated yet.'); return; }
   // 按 file 分组，结构化输出
   const byFile = {};
   for (const [key, verdict] of Object.entries(boundaryAnnos)) {
@@ -2166,7 +2520,9 @@ function renderSourcePreviewNotice(file) {
   if (!file || !file.source_truncated) { el.style.display = 'none'; el.innerHTML = ''; return; }
   const total = Number(file.source_char_count || 0).toLocaleString();
   el.style.display = 'block';
-  el.textContent = `源文档预览仅内嵌前 ${RAW_TEXT_LIMIT_LABEL()} 个字符；完整源文本共 ${total} 个字符，仍保存在 raw JSON artifact 中。`;
+  el.textContent = UI_LANG === 'zh'
+    ? `源文档预览仅内嵌前 ${RAW_TEXT_LIMIT_LABEL()} 个字符；完整源文本共 ${total} 个字符，仍保存在 raw JSON artifact 中。`
+    : `Source preview embeds only the first ${RAW_TEXT_LIMIT_LABEL()} characters; the full source text (${total} chars) remains in the raw JSON artifact.`;
 }
 function RAW_TEXT_LIMIT_LABEL() { return '20,000'; }
 function renderInvisibleLegend(s, isPreviewTruncated = false) {
@@ -2174,7 +2530,9 @@ function renderInvisibleLegend(s, isPreviewTruncated = false) {
   if (!el) return;
   const counts = collectInvisibleCharacters(s);
   if (!counts.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
-  const prefix = isPreviewTruncated ? '特殊字符标记（仅当前预览计数）：' : '特殊字符标记：';
+  const prefix = UI_LANG === 'zh'
+    ? (isPreviewTruncated ? '特殊字符标记（仅当前预览计数）：' : '特殊字符标记：')
+    : (isPreviewTruncated ? 'Invisible-character markers (preview counts only): ' : 'Invisible-character markers: ');
   el.style.display = 'flex';
   el.innerHTML = '<span>' + prefix + '</span>' + counts.map(({ info, count }) =>
     `<span class="iv-char" title="${esc(info.name)} · ${info.label}">${info.token}</span><span>× ${count} · ${esc(info.name)}</span>`

@@ -29,16 +29,16 @@ PROVISIONAL_WEIGHTS: Dict[str, float] = {
     DIM_BOUNDARY: 0.25,
     DIM_CONTEXT: 0.25,
     DIM_SEGMENTATION: 0.25,
-    DIM_CONTENT: 0.0,  # 观察项，v1 不计分（DDR §1.1）
+    DIM_CONTENT: 0.0,  # observation only, not scored
 }
 
 _VALIDATION_GAPS = [
-    "no cross-type admission evidence yet (DDR §6.2: en/zh x type x "
-    "length matrix, >=30 paired observations pending)",
-    "no retrieval-QA benchmark adjudication yet (final authority per "
-    "DDR rule 6)",
-    "scale-free event rates only; no calibrated thresholds (retired "
-    "0.8/0.7 scale stays retired per DDR rule 4)",
+    "no cross-type admission evidence yet (en/zh x type x length "
+    "matrix, >=30 paired observations pending)",
+    "no retrieval-QA benchmark adjudication yet (the final "
+    "authority for weights)",
+    "scale-free event rates only; no calibrated thresholds (the "
+    "retired 0.8/0.7 scale stays retired)",
 ]
 
 # Dimension score derivation (always from ledger/observation).
@@ -137,8 +137,8 @@ def build_proposed_profile(
         "weights": dict(PROVISIONAL_WEIGHTS),
         "weight_note": (
             "equal weights are provisional pending pre-registered "
-            "validation (DDR rule 6); do not compare with "
-            "invariant_v1 composite without explicit labeling"
+            "validation; do not compare with invariant_v1 "
+            "composite without explicit labeling"
         ),
         "dimensions": dimensions,
         "composite": composite,
@@ -159,7 +159,6 @@ def build_proposed_profile(
             "bleeding-stop policy: until D1-D4 pass the "
             "pre-registered validation matrix, the composite in "
             "this profile must not be exported as a quality "
-            "verdict; gate three-state + factual events only "
-            "(DDR §8)"
+            "verdict; gate three-state + factual events only"
         ),
     }

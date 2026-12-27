@@ -12,21 +12,21 @@ class HeadingCandidate:
     start: int
     end: int
     provenance: str = "inferred"
-    """结构证据来源 (structure provenance)。
+    """Structure evidence source.
 
-    区分两种不可等量齐观的证据层级:
+    Two evidence tiers:
 
-    - ``"declared"``: 作者显式声明的结构 — markdown ``#`` 标记、
-      DOCX heading 样式、PDF 书签等。文本自身携带结构标记,
-      可信度高。
-    - ``"inferred"``: parser 猜测的结构 — 中文编号启发式
-      (``一、``/``（一）``/``第X章``)、点分编号、全大写惯例、
-      setext 下划线惯例等。作者未写任何结构标记, 标题身份
-      是启发式推断的结果, 可能误判。
+    - ``"declared"``: structure the author wrote explicitly --
+      markdown ``#`` markers, DOCX heading styles, PDF
+      bookmarks. High trust.
+    - ``"inferred"``: parser heuristics -- Chinese numbering
+      (``一、``/``（一）``/``第X章``), dotted numbers,
+      all-caps convention, setext underlines. The author wrote
+      no structural marker; the heading identity is a guess
+      and can be wrong.
 
-    下游 (RSE 信封说明 / 不变量轨权重) 据此区分“声明结构”与
-    “猜测结构”的证据强度; 见 narrative_invariants
-    (结构完整性三档梯度)。
+    Downstream (RSE envelope notes / invariant-track weights)
+    use this to grade declared vs guessed structure.
     """
 
 
@@ -117,6 +117,37 @@ _MULTI_HASH_RE = re.compile(r"^#{2,6}")
 # Hash-without-space markdown heading; the main regex stays strict,
 # the recovery scan handles it.
 _HASH_NOSPACE_RE = re.compile(r"^(#{1,6})(\S.*)$")
+# Marker repair: control / zero-width characters lodged inside the leading
+# '#' run ("#\x03# 系统设计", "##\u200b# 基础") or ahead of it ("\u200d###")
+# break ATX recognition and silently demote a section heading to body text,
+# which re-parents its whole subtree under the previous heading. Only the
+# marker is repaired; heading text keeps its characters.
+_MARKER_NOISE = "\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\ufeff"
+_MARKER_GAP_RE = re.compile(
+    rf"^(#{{1,6}})[{_MARKER_NOISE}]+(?=#)"
+)
+_LEADING_NOISE_RE = re.compile(rf"^[{_MARKER_NOISE}]+(?=#)")
+
+
+def repair_hash_marker(stripped):
+    """Return ``stripped`` with noise removed from its leading '#' run.
+
+    Non-hash lines are returned unchanged. A repaired run is capped at 6
+    markers; longer runs stay non-headings.
+    """
+    if "#" not in stripped or not _LEADING_NOISE_RE.match(stripped):
+        if not _MARKER_GAP_RE.match(stripped):
+            return stripped
+    line = _LEADING_NOISE_RE.sub("", stripped, count=1)
+    previous = None
+    while previous != line:
+        previous = line
+        line = _MARKER_GAP_RE.sub(r"\1", line, count=1)
+    if len(line) - len(line.lstrip("#")) > 6:
+        return stripped
+    return line
+
+
 # Pseudo-hash guard: shebang and C preprocessor lines are not
 # headings.
 _PSEUDO_HASH_RE = re.compile(
@@ -709,7 +740,7 @@ def match_heading_line(text):
     trusting a fallback match.
     """
     line = (text or "").split("\n", 1)[0]
-    stripped = line.strip()
+    stripped = repair_hash_marker(line.strip())
     if not stripped or len(stripped) > MAX_HEADING_LEN:
         return None
 
@@ -834,7 +865,7 @@ def extract_heading_candidates(text):
 
     candidates = []
     for idx, line in enumerate(lines):
-        stripped = line.strip()
+        stripped = repair_hash_marker(line.strip())
 
         if len(stripped) > MAX_HEADING_LEN:
             continue

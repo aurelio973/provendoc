@@ -77,7 +77,7 @@ class PdfParser(BaseParser):
         min_blcok_length: int = 3,
         min_block_length: int | None = None,
         enable_ocr: bool = True,
-        ocr_language: str = "eng",
+        ocr_language: str | None = None,
         ocr_tessdata: str | None = None,
         layout_backend: Any | None = None,
         enable_layout: bool = True,
@@ -86,17 +86,31 @@ class PdfParser(BaseParser):
         limits: PDFRuntimeLimits | None = None,
         enable_image_assets: bool = True,
     ):
-        """Configure PDF parsing options: OCR/layout/governance etc."""
+        """Configure PDF parsing options: OCR/layout/governance etc.
+
+        ``ocr_language``/``ocr_tessdata`` default to ``None``, meaning
+        "resolve from the environment": in-repo ``.tessdata`` (repo
+        layout) or the system tessdata directory, preferring ``chi_sim``
+        when its model physically exists (see
+        ``evidence/ocr.default_ocr_settings``).  Previously the bare
+        defaults were ``"eng"`` + no tessdata, which silently garbled
+        CJK scans.
+        """
         self.merge_blocks = merge_blocks
         self.detect_headers = detect_headers
         self.enable_ocr = enable_ocr
         # B8: Tesseract language string, "+"-combined for multilingual
-        # documents (e.g. "eng+chi_sim"); recorded verbatim in OCR metadata.
-        self.ocr_language = ocr_language
+        # documents (e.g. "eng+chi_sim"); recorded verbatim in OCR
+        # metadata.
+        from provendoc.core.parsers.narrative.pdf.evidence.ocr import (
+            default_ocr_settings,
+        )
+        self.ocr_language, self.ocr_tessdata = default_ocr_settings(
+            ocr_language, ocr_tessdata
+        )
         # Explicit tessdata directory (e.g. project-local .tessdata with
-        # chi_sim); None = PyMuPDF default resolution (TESSDATA_PREFIX or
-        # system install).
-        self.ocr_tessdata = ocr_tessdata
+        # chi_sim); resolved above to a concrete directory when
+        # discoverable, else None = PyMuPDF default resolution.
         self.layout_backend = layout_backend
         self.enable_layout = enable_layout
         self.governance_provider = governance_provider

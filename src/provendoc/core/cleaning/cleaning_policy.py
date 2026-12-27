@@ -72,6 +72,7 @@ class CleaningResult:
             "cleaning_trace": [
                 {
                     "line_range": d.line_range,
+                    "original_text": (d.original_text or "")[:120],
                     "decision": d.decision,
                     "semantics": d.semantics.value,
                     "reason": d.reason,

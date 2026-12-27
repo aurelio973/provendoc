@@ -454,9 +454,7 @@ class MarkdownExporter(BaseExporter):
         parts.append("")
         return parts, heading_key
 
-    _UNRESOLVED_APPENDIX_TITLE = (
-        "未解析对象登记（object-level unresolved registry）"
-    )
+    _UNRESOLVED_APPENDIX_TITLE = "Object-level unresolved registry"
 
     def _append_unresolved_marker_appendix(
             self,
@@ -586,6 +584,7 @@ class MarkdownExporter(BaseExporter):
                     heading = _LEADING_HASHES_RE.sub(
                         "", (getattr(chunk, "heading", "") or "").strip()
                     )
+                    heading_rendered = False
                     if heading:
                         level = 2
                         try:
@@ -599,6 +598,7 @@ class MarkdownExporter(BaseExporter):
                         key = (level, heading)
                         if key != last_heading_key:
                             parts.append(f"{'#' * level} {heading}\n")
+                            heading_rendered = True
                         last_heading_key = key
                     # outline-only unit: render only the heading
                     # line; the body (which is the heading text
@@ -613,6 +613,31 @@ class MarkdownExporter(BaseExporter):
                         + m.group(3).replace("]", "\\]"),
                         chunk.text,
                     )
+                    # welded-heading dedup: the txt-domain narrative
+                    # representation welds the raw heading line into
+                    # the section body start (c4/c5c tradeoff, see
+                    # txt_narrative_representation). The exporter has
+                    # already rendered this heading from unit.heading,
+                    # so a verbatim-matching leading heading line in
+                    # the body would render twice. Strip exactly one
+                    # such line — only when this unit's heading was
+                    # actually rendered above (if the dedup window
+                    # suppressed it, the welded line is the section's
+                    # only heading and must stay). Bodies without a
+                    # welded heading (md domain) never match, verbatim
+                    # rule — no guessing.
+                    if heading_rendered and body:
+                        first_nl = body.find("\n")
+                        first_line = (
+                            body if first_nl == -1 else body[:first_nl]
+                        )
+                        if (
+                            _LEADING_HASHES_RE.sub("", first_line).strip()
+                            == heading
+                        ):
+                            body = (
+                                "" if first_nl == -1 else body[first_nl + 1:]
+                            )
                     # suspected separator-less numeric/marker lists:
                     # rewritten into proper lists at the presentation
                     # layer

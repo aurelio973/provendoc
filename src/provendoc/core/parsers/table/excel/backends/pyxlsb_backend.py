@@ -33,7 +33,7 @@ class PyxlsbBackend(BackendGuardMixin):
     def load(self, file_path) -> List[Dict[str, Any]]:
         """Read a .xlsb file into a legacy sheet list; raises ImportError when pyxlsb is missing."""
         if open_workbook is None:
-            raise ImportError("未安装pyxlsb，请先pip install pyxlsb")
+            raise ImportError("pyxlsb is not installed; please run pip install pyxlsb first")
         self._reset_guards()
 
         sheets: List[Dict[str, Any]] = []
@@ -73,7 +73,7 @@ class PyxlsbBackend(BackendGuardMixin):
                     "merged_cells": [],
                     "shape": {
                         "rows": len(raw_rows),
-                        "columns": max((len(r) for r in raw_rows), default=0),  # pyxlsb没有max_column
+                        "columns": max((len(r) for r in raw_rows), default=0),  # pyxlsb has no max_column
                     },
                 })
         return sheets
@@ -93,7 +93,7 @@ class PyxlsbBackend(BackendGuardMixin):
         column_fact_done = False
         row_stop = cell_stop = False
         for row in sheet.rows():
-            values = [cell.v for cell in row]  # cell.v 获取cell.value
+            values = [cell.v for cell in row]  # cell.v gets cell.value
             if column_cap is not None and len(values) > column_cap:
                 if not column_fact_done:
                     self._guard(

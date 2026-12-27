@@ -151,7 +151,7 @@ _TEMPLATE_RE = re.compile(r"\$\{[^}]*\}|\{\{[^}]*\}\}")
 # already-supported JSON5 features (the diff baseline for the
 # failure-path unsupported disclosure)
 _P0_SUPPORTED_FEATURES = {"single_quotes", "bare_keys", "hex_numbers"}
-_IDENT_CONT_EXTRA = "\u200c\u200d"  # ZWNJ / ZWJ（ECMAScript ID_Continue）
+_IDENT_CONT_EXTRA = "\u200c\u200d"  # ZWNJ / ZWJ (ECMAScript ID_Continue)
 
 
 class _Json5Error(Exception):
@@ -187,13 +187,13 @@ class _Tok:
         self.col = col
         self.end_line = end_line
         self.end_col = end_col
-        self.quote = quote          # 字符串 token：引号字符
+        self.quote = quote          # string token: quote character
         self.has_escape = has_escape
         self.leading_zero = leading_zero
         self.is_hex = is_hex
         self.is_special = is_special          # ±Infinity / NaN
-        self.negative_zero = negative_zero     # -0 符号保全
-        self.has_continuation = has_continuation  # 反斜杠续行
+        self.negative_zero = negative_zero     # -0 sign preserved
+        self.has_continuation = has_continuation  # backslash line continuation
 
 
 def _pos_after(sl, sc, seg):
@@ -225,7 +225,7 @@ def _lex_string(text, i, n, sl, sc, quote):
     followed by a digit still errors honestly. Returns (value,
     end, has_escape, has_continuation).
     """
-    i += 1  # 跳过开引号
+    i += 1  # skip the opening quote
     buf = []
     has_escape = False
     has_continuation = False
@@ -521,14 +521,14 @@ class _Node:
         self.end_col = end_col
         self.pairs = []      # object: [(ktok, vnode, leading, inline)]
         self.items = []      # array: [(vnode, leading, inline)]
-        self.trailing = []   # 容器闭界符前的尾注释 tokens
+        self.trailing = []   # trailing comment tokens before the container's closer
         self.quote = None
         self.has_escape = False
         self.leading_zero = False
         self.is_hex = False
-        self.is_special = False        # ±Infinity / NaN（P1）
-        self.negative_zero = False     # -0 符号保全（P1）
-        self.has_continuation = False  # 反斜杠续行（P1）
+        self.is_special = False        # ±Infinity / NaN
+        self.negative_zero = False     # -0 sign preserved
+        self.has_continuation = False  # backslash line continuation
         self.trailing_commas = 0
 
 
@@ -623,7 +623,7 @@ class _Json5DocParser:
                 raise _Json5Error(
                     tok.line, tok.col,
                     f"JavaScript syntax {tok.value!r} is not JSON5 "
-                    "(spec card 3 §1); not executed",
+                    "(JSON5 is not JavaScript); not executed",
                     feature=_JS_WORDS[tok.value],
                 )
             raise _Json5Error(
@@ -912,8 +912,7 @@ class Json5Parser(BaseParser):
             elif err.feature:
                 reasons.append(
                     f"unsupported_json5_feature:{err.feature} "
-                    "(P0 subset; see specs/config_json5_family_spec_v1 "
-                    "P1 scope)"
+                    "(outside the supported subset)"
                 )
             # lexical feature-diff disclosure (evidence of features
             # outside the supported set)
@@ -956,7 +955,7 @@ class Json5Parser(BaseParser):
                     fr["kind"] = k
         except RecursionError:
             reasons.append("nesting_too_deep")
-        except Exception as e:  # pragma: no cover - 最终兜底
+        except Exception as e:  # pragma: no cover - final safety net
             reasons.append(f"contract_build_failed: {e}")
 
         # duplicate-key policy disclosure (recorded, not silent)
@@ -1192,13 +1191,13 @@ class Json5Parser(BaseParser):
         )
         vt = _value_type_of(value)
         if node.is_hex:
-            vt = "hex_integer"  # spec 第一张 §八：词法基别披露
+            vt = "hex_integer"  # lexical radix disclosed
         elif node.negative_zero:
-            vt = "negative_zero"  # 第二批 §5：符号信息保留
+            vt = "negative_zero"  # sign information preserved
         prec = None
         if not node.is_special and isinstance(value, int) \
                 and not isinstance(value, bool):
-            prec = "exact"  # Python 任意精度整数（十六进制同 exact）
+            prec = "exact"  # Python arbitrary-precision int (hex likewise exact)
         elif not node.is_special and isinstance(value, float) and not (
             math.isnan(value) or math.isinf(value)
         ):

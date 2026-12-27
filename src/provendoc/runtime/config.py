@@ -56,7 +56,14 @@ def _discover_project_tessdata() -> Optional[str]:
         if (candidate / "chi_sim.traineddata").is_file():
             return str(candidate)
     except OSError:
-        return None
+        pass
+    # CWD-anchored lookup misses when the run starts outside the repo
+    # root (e.g. an IDE console in another project); fall back to the
+    # file-anchored repo directory (no-op in an installed copy, where
+    # the directory does not exist and None keeps legacy behaviour).
+    repo_candidate = Path(__file__).resolve().parents[3] / ".tessdata"
+    if (repo_candidate / "chi_sim.traineddata").is_file():
+        return str(repo_candidate)
     return None
 
 

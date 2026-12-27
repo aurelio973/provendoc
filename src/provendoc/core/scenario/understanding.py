@@ -1503,7 +1503,7 @@ def detect_scenario(
 # ---------------------------------------------------------------------------
 # Weak-signal diagnostics (warnings): honest hints when evidence is
 # insufficient; they never change the routing result.
-# Design stance (settled): this project records
+# Design stance (user, settled 2026-11-05): this project records
 # problems rather than forcing a scenario onto every file —
 # fragments go to generic parsing, but the observation "this may be
 # a paper-project fragment" is still registered as-is for upstream

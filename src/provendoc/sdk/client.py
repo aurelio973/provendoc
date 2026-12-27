@@ -94,8 +94,6 @@ import logging
 from pathlib import Path
 
 from provendoc.base.models.ingestion_result import IngestionResult
-from provendoc.base.models.representation_result import RepresentationResult
-from provendoc.base.models.representation_unit import RepresentationUnit, UnitType
 from provendoc.core.cleaning.cleaning_policy import CleaningLevel
 from provendoc.core.domain.domain_registry import (
     DOMAIN_CODE,
@@ -124,7 +122,6 @@ from provendoc.core.pipeline.parser_registry import (
 # (shared with UniversalParser.parse).
 from provendoc.core.pipeline.pipeline_stamps import (
     StampContext,
-    build_backend_missing_document,
     build_format_mismatch_document,
     run_stamp_sequence,
 )
@@ -162,49 +159,6 @@ from provendoc.sdk._common import (
 )
 
 _log = logging.getLogger(__name__)
-
-
-def _passthrough_representation_result(suffix, document):
-    """Whole-document single-chunk passthrough representation
-    (missing-backend degradation only).
-
-    Same contract as UniversalParser's passthrough branch: when no
-    representation backend is available, the whole-document text is
-    wrapped as a single NARRATIVE unit, the degradation is disclosed
-    in metadata, and nothing ever crashes on a missing optional
-    dependency (README/NOTICE honest-degradation contract). An empty
-    parse_failed document (parse already failed honestly under the
-    missing backend) has no text to wrap — zero chunks is the honest
-    output; no empty-text unit is fabricated (the model layer forbids
-    it too).
-    """
-    text = document.text
-    content = (
-        [
-            RepresentationUnit(
-                text=text,
-                unit_type=UnitType.NARRATIVE,
-                metadata={"chunk_index": 0, "passthrough": True},
-            )
-        ]
-        if text
-        else []
-    )
-    return RepresentationResult(
-        representation_type="passthrough",
-        content=content,
-        metadata={
-            "chunk_count": len(content),
-            "representation": "passthrough",
-            "note": (
-                "no representation backend available for "
-                f"{suffix}, returning raw text"
-                if text
-                else "no representation backend available for "
-                f"{suffix}; parse produced no text"
-            ),
-        },
-    )
 
 
 class Provendoc:
@@ -299,19 +253,15 @@ class Provendoc:
             document.original_text.
         """
         suffix = _suffix_of(file_path)
-        # Format magic-number verification runs before parser
-        # construction (same contract as UniversalParser.parse): it
-        # applies only to binary formats with magic numbers; text
-        # formats with no_magic_expected pass straight through.
-        # Mismatch takes priority over the missing-backend disclosure —
-        # a fake .pdf gets the more precise container evidence instead
-        # of a generic backend-missing. Parser construction kwargs
-        # (e.g. engine="pyxlsb" for .xlsb) are injected uniformly by
-        # parser_registry's default_kwargs; nothing is special-cased
-        # here. Unknown suffixes fall through to _get_parser's
-        # TxtParser fallback (same as the old behavior).
+        # Parser kwargs (e.g. .xlsb engine) come from parser_registry;
+        # unknown suffixes fall back to TxtParser via _get_parser.
+        parser = create_parser(suffix)
+        if parser is None:
+            parser = self._get_parser(suffix)()
+
+        # Magic-byte verification applies to binary formats only;
+        # text formats pass through.
         verification = verify_format(file_path, suffix)
-        parser_name = None
         if verification.get("verdict") == "mismatch":
             # Mismatch document construction and stamping go through
             # pipeline_stamps; config_validation is stamped in chunk()
@@ -334,76 +284,40 @@ class Provendoc:
                         trailing.get("embedded_family"),
                         trailing.get("offset"),
                     )
-            # When a registered suffix's optional parser backend is
-            # missing, create_parser raises ImportError — produce a
-            # honest-failure document instead of propagating the
-            # exception (README/NOTICE honest-degradation contract:
-            # auditable degradation, never a crash; parse_failed
-            # documents are equally auditable and warnable).
-            try:
-                parser = create_parser(suffix)
-            except ImportError as backend_error:
-                document = build_backend_missing_document(
-                    file_path, suffix, backend_error
+            document = parser.parse(file_path)
+            document.metadata["format_verification"] = verification
+            # Cross-cutting stamp sequence (same runner as
+            # UniversalParser.parse); config_validation is stamped
+            # in chunk() with the effective chunking config.
+            run_stamp_sequence(
+                document,
+                StampContext(
+                    file_path=file_path,
+                    parser_name=type(parser).__name__,
+                    include_scenario=True,
+                    include_understanding=include_understanding,
+                ),
+            )
+            if document.metadata.get("parse_failed"):
+                # Honest failure: recorded in the document, not raised —
+                # logged once here for auditability.
+                _log.warning(
+                    "Parse failed for %s: %s",
+                    sanitize_log_value(file_path),
+                    sanitize_log_value(document.metadata.get("parse_error", "unknown error")),
                 )
-                run_stamp_sequence(
-                    document, StampContext(file_path=file_path)
-                )
-            else:
-                if parser is None:
-                    parser = self._get_parser(suffix)()
-                parser_name = type(parser).__name__
-                document = parser.parse(file_path)
-                document.metadata["format_verification"] = verification
-                # The cross-cutting stamp sequence (confidence /
-                # engineering keys / integrity / sensitive candidates /
-                # dual names / content source / safe defaults /
-                # scenario) goes through the pipeline_stamps single
-                # source of truth (pipeline_consolidation_prereg_v1 D2)
-                # — the same runner as UniversalParser.parse; the
-                # client has no configuration-policy parameter source,
-                # so config_validation is stamped separately by the
-                # chunk layer from the effective chunking config (in
-                # this file's chunk()).
-                run_stamp_sequence(
-                    document,
-                    StampContext(
-                        file_path=file_path,
-                        parser_name=parser_name,
-                        include_scenario=True,
-                        include_understanding=include_understanding,
-                    ),
-                )
-                if document.metadata.get("parse_failed"):
-                    # Honest failure is a document fact, not an
-                    # exception — but it must be auditable: same
-                    # contract as UniversalParser.parse, the warning
-                    # is emitted here in one place (all four SDK
-                    # interfaces build on parse; one site covers
-                    # every entry point).
-                    _log.warning(
-                        "Parse failed for %s: %s",
-                        sanitize_log_value(file_path),
-                        sanitize_log_value(document.metadata.get("parse_error", "unknown error")),
-                    )
 
         return IngestionResult(
             document=document,
             representations={},
             metadata={
-                # 2026-10-30 honest-accounting fix: a mismatch document
-                # has no parser run, so the declared format's parser
-                # class name is not reported — same contract as the
-                # stamping layer's existing engineering_keys rule
-                # ("FAILED-mismatch path has no parser to speak of →
-                # None (honestly absent)"); previously the mismatch
-                # branch's stamp sequence deliberately omitted
-                # parser_name while the outer report still carried the
-                # class name — two contradictory accountings for one
-                # document. The normal path reports the real class
-                # name. The backend-missing path is the same: the
-                # parser never ran, the class name is honestly absent.
-                "parser": parser_name,
+                # Mismatch documents never ran a parser — report
+                # None, not the declared format's parser class.
+                "parser": (
+                    None
+                    if verification.get("verdict") == "mismatch"
+                    else parser.__class__.__name__
+                ),
                 "file_type": suffix,
                 "ingestion_domain": classify_domain(suffix),
                 "ingestion_mode": _ingestion_mode(suffix),
@@ -576,32 +490,12 @@ class Provendoc:
                 "source": "ledger",
             }
         else:
-            # A registered representation's optional dependency is
-            # missing (under a core-only install the .pdf representation
-            # chain's top-level import raises ImportError) — degrade
-            # to passthrough, same contract as UniversalParser.parse's
-            # representation branch: whole-document single-chunk
-            # wrapping, never a crash, the degradation recorded in
-            # metadata for audit.
-            try:
-                semantic_repr = self._get_representation(suffix, strategy)
-            except ImportError as repr_backend_error:
-                semantic_repr = None
-                semantic_result = _passthrough_representation_result(
-                    suffix, document
-                )
-                _log.warning(
-                    "Representation backend missing for %s: %s; "
-                    "passthrough chunking engaged",
-                    sanitize_log_value(str(file_path)),
-                    sanitize_log_value(str(repr_backend_error)),
-                )
-            else:
-                semantic_result = semantic_repr.build(document)
-                if scenario_ledger is not None:
-                    # fallback → audit what actually ran
-                    scenario_ledger["policy_name"] = strategy.name
-                    scenario_ledger["chunk_count"] = _chunk_count(semantic_result)
+            semantic_repr = self._get_representation(suffix, strategy)
+            semantic_result = semantic_repr.build(document)
+            if scenario_ledger is not None:
+                # fallback → audit what actually ran
+                scenario_ledger["policy_name"] = strategy.name
+                scenario_ledger["chunk_count"] = _chunk_count(semantic_result)
         # B12 evidence-only provenance pass (additive keys, idempotent)
         from provendoc.core.representations.provenance import (
             apply_representation_provenance,
@@ -614,20 +508,12 @@ class Provendoc:
             representation=(
                 semantic_repr.__class__.__name__
                 if semantic_repr is not None
-                else (
-                    _scenario_repr_name
-                    if scenario_output is not None
-                    else "passthrough"
-                )
+                else _scenario_repr_name
             ),
             policy_name=(
                 strategy.name
                 if semantic_repr is not None
-                else (
-                    scenario_output.policy_name
-                    if scenario_output is not None
-                    else None
-                )
+                else scenario_output.policy_name
             ),
             cleaning_level=self._cleaning_level.value,
         )
@@ -813,7 +699,7 @@ class Provendoc:
             index = ProjectIndexer().index(Path(project_root))
             ProjectIndexer.annotate_chunks(index, str(file_path), semantic_result.content)
             return None
-        except Exception as exc:  # 观测增强不成为新失败点
+        except Exception as exc:  # observation, never a new failure point
             return f"{type(exc).__name__}: {exc}"
 
     def _annotate_markdown_links(self, project_root, file_path, document):
@@ -858,7 +744,7 @@ class Provendoc:
                     tf["asset_exists"] = False
             tree["repository_context_applied"] = True
             return None
-        except Exception as exc:  # 观测增强不成为新失败点
+        except Exception as exc:  # observation, never a new failure point
             return f"{type(exc).__name__}: {exc}"
 
     # ==================================

@@ -1,0 +1,207 @@
+# Provendoc CI
+#
+# 七个 job：
+#   lint — ruff 静态检查（E/F/W/I + D101/102/103/106/107 缺失 docstring 门禁）
+#   typecheck — mypy 类型门禁（存量技术债豁免清单见 pyproject，增量全查）
+#   test — pytest 测试矩阵（ubuntu / windows × Python 3.10 / 3.12 / 3.13）+ 覆盖率，
+#          安装全部可选依赖（含 PyMuPDF）；windows runner 覆盖 Windows 特有
+#          崩溃（如 tree-sitter 原生 access violation）
+#   deps-audit — pip-audit 依赖漏洞扫描：对全量安装环境（.[all,dev]）
+#          查已知 CVE（PyMuPDF/PyTorch 等重型可选后端的供应链风险不再
+#          依赖人工盯上游通告；本地可复现：pip install pip-audit &&
+#          pip-audit --skip-editable）
+#   evalkit — 对手盘装置独立门禁：不 pip install 任何东西，纯标准库跑
+#          selfcheck（provendoc import 物理封禁）+ prereg lock 校验 +
+#          已发布结果目录的复算对账（装置独立/证据独立，L1+L2）
+#   integration-langchain / integration-llamaindex — 两个独立集成包
+#     （先装仓库根包提供 provendoc 依赖，再 pip install -e integrations/xxx[dev]）
+#
+# 触发条件：push 到 main / master，以及所有 Pull Request。
+# 勘误史（2026-10-06）：原配置 main/develop 两分支在本仓均不存在，push
+# 触发条件从未命中过任何实际分支（且无 remote，CI 从未运行）；曾临时
+# 加入的 rename/provendoc-v1 分支已合入主线，条目同步移除。
+
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install ruff
+        # 精确 pin：与 pyproject dev extras 同版本（门禁计量器必须可重现，
+        # 升级时两处同步改）
+        run: pip install ruff==0.16.5
+
+      - name: Run ruff
+        run: ruff check .
+
+  # 依赖漏洞门禁：扫描全量安装环境（与 test job 同一依赖面）的已知
+  # CVE。此前六道门没有依赖扫描，PyMuPDF（MuPDF CVE 史）与
+  # mineru/PyTorch 的供应链风险只能靠人工盯上游通告（2026-11 评审
+  # 定性：甩锅不是策略）。
+  deps-audit:
+    name: Dependency audit (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install package with all extras + pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[all,dev]"
+          pip install pip-audit
+
+      - name: Audit installed dependencies for known CVEs
+        # --skip-editable: 本仓库自身是源码安装，只扫第三方依赖面
+        run: pip-audit --skip-editable
+
+  # 对手盘 P0（specs/external_opponent_eval_design_v1.md）：本 job 的存在
+  # 意义是“什么都没装” —— 无 pip install、无 provendoc、无竞品库，
+  # 只靠标准库证明判读装置可运行、规则未漂移、已发布结果可复算。
+  evalkit:
+    name: Evalkit independence (judge without provendoc, L1+L2)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      # 故意不安装任何依赖：装置独立 = 纯标准库可判定
+      - name: Selfcheck — judge runs with provendoc import blocked
+        run: python evalkit/selfcheck.py
+
+      - name: Prereg lock — frozen rules unchanged
+        run: python evalkit/prereg_lock.py --check
+
+      # 复算对账：用公开 partial 产物 + 冻结规则重现 v6 轮全部判读；
+      # 报告页若被手改，此步必挂
+      - name: Recompute-from-raw — published v6 verdicts reproducible
+        run: |
+          python evalkit/recompute_from_raw.py benchmarks/competitive/results/2026-09-27_v6
+
+  typecheck:
+    name: Type check (mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # 与本地基线保持同一依赖面（mypy 配置 ignore_missing_imports，但装全
+      # 依赖可避免「CI 与本地检查面不一致」的双向漂移）
+      - name: Install package with all extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[all,dev]"
+
+      - name: Run mypy
+        run: mypy
+
+      # 逐模块错误预算棘轮：豁免模块的错误数只减不增（基线
+      # tools/mypy_error_baseline.json）。清账后本地跑
+      # python tools/mypy_budget.py --write 重新生成基线。
+      - name: Enforce mypy error budget (ratchet)
+        run: python tools/mypy_budget.py --check
+
+  test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package with all extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[all,dev]"
+
+      # 覆盖率已有 fail-under 门槛：门槛值统一在 pyproject.toml 的
+      # [tool.coverage.report] fail_under（当前 84）里维护，此处不手写数字。
+      - name: Run tests with coverage
+        run: pytest --cov=provendoc --cov-report=term-missing --cov-report=xml
+
+      - name: Upload coverage report
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+          retention-days: 30
+
+  integration-langchain:
+    name: Integration (langchain-provendoc)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install core package and integration
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -e "integrations/langchain-provendoc[dev]"
+
+      - name: Run integration tests
+        run: pytest integrations/langchain-provendoc/tests
+
+  integration-llamaindex:
+    name: Integration (llamaindex-provendoc)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install core package and integration
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -e "integrations/llamaindex-provendoc[dev]"
+
+      - name: Run integration tests
+        run: pytest integrations/llamaindex-provendoc/tests

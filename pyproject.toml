@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "provendoc"
-version = "0.1.0"
+version = "0.2.0"
 description = "Evidence-first, domain-aware document ingestion: per-domain semantic representations with auditable Representation Stack Evaluation (RSE) for narrative, config, spreadsheet, code, and record-stream files"
 requires-python = ">=3.10"
 license = "MIT"
@@ -32,9 +32,8 @@ pdf = ["PyMuPDF>=1.23"]
 # runtime dependencies (including PyTorch) for layout-aware PDF enrichment.
 pdf-layout = ["mineru[pipeline]>=3.4.5"]
 docx = ["python-docx>=1.1"]
-# Legacy Word binary (.doc/.dot) CFB container IO (prereg
-# docx_word_cfb_prereg_v1): text location is handled entirely by an
-# in-house [MS-DOCMD]-spec state machine; olefile is container IO only.
+# legacy Word binary (.doc/.dot) CFB container IO: olefile only
+# does container IO; text positioning follows [MS-DOCMD] directly.
 doc = ["olefile>=0.46"]
 # Code-domain tolerant parsing (tree-sitter grammars for all supported
 # languages: Python, JS/TS, Vue, CSS/SCSS/Less, Java, Go, PHP, C/C++, C#,
@@ -43,15 +42,10 @@ doc = ["olefile>=0.46"]
 code = [
     "tree-sitter-language-pack>=1.0",
     # tree-sitter 0.26.0 has a byte-offset corruption regression
-    # (upstream py-tree-sitter#487; fix merged upstream but unreleased):
-    # whole-process access violations (0xC0000005) on real public code
-    # corpora. Re-verified 2026-09-14: under 0.26.0 the code-domain tests
-    # and handcrafted regressions pass, but test_real_public_code_corpus.py
-    # still segfaults — the 256-line truncated corpus does not trigger it,
-    # so misdiagnosis risk is high. 0.25.2 has no such regression
-    # (1590 passed). Unpin condition: once upstream releases the fix
-    # (>= 0.26.1), upgrade, run test_real_public_code_corpus.py +
-    # test_code_domain.py green first, then relax the pin.
+    # (upstream py-tree-sitter#487, fix unreleased): the real public
+    # code corpus segfaults the whole process (0xC0000005).
+    # Unpin only after a released fix, running
+    # test_real_public_code_corpus.py + test_code_domain.py green.
     "tree-sitter>=0.25,<0.26",
 ]
 # Extra spreadsheet backends: the optional pandas compatibility engine
@@ -64,11 +58,10 @@ parquet = ["pyarrow>=15.1"]
 # REST API server (uvicorn worker): pip install "provendoc[api]"
 # then `provendoc-serve` or uvicorn provendoc.api.app:create_app --factory
 api = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart>=0.0.9"]
-# Image OCR perspective rescue (image_ocr_perspective_rescue_prereg_v1,
-# 2026-10-16 batch 2): quad-warp rescue for camera-scanned documents whose
-# OCR text activates no domain family. opencv-python is Apache-2.0 (no
+# Image OCR perspective rescue: quad-warp rescue for camera-scanned
+# documents whose OCR text activates no domain family. opencv-python is Apache-2.0 (no
 # AGPL/LGPL isolation); it also rides in transitively via pdf-layout's
-# mineru[pipeline]. Lazy-imported at runtime — when absent the rescue is
+# mineru[pipeline]. Lazy-imported at runtime -- when absent the rescue is
 # skipped with an auditable debug log; never a hard dependency.
 image-ocr = ["opencv-python>=5"]
 # Ecosystem adapters (src/provendoc/integrations/) are lazy-imported:
@@ -83,14 +76,12 @@ llama-index = ["llama-index-core>=0.14"]
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
-    # Parallel speedup for the local 18k+ case suite (CI stays serial for
-    # determinism; not enabled there).
+    # parallel speedup for the local full 18k+ test suite
+    # (CI stays serial for determinism).
     "pytest-xdist>=3.0",
-    # Exact toolchain pins (2026-10-04): ruff's I001 ordering behavior and
-    # mypy's reporting surface both shift across versions, and gate results
-    # must be reproducible. Upgrading = an explicit change: run the local
-    # full ruff/mypy suite green first, update this file and ci.yml in
-    # lockstep, and note the version pair in that commit.
+    # exact pins: ruff's I001 sorting and mypy's report surface change
+    # with versions, so gate results must be reproducible. Upgrading
+    # means bumping this and ci.yml together in one commit.
     "ruff==0.16.5",
     "mypy==2.3.1",
     "tree-sitter-language-pack>=1.0",
@@ -113,38 +104,35 @@ provendoc = [
     "api/web/*",
     # versioned recommendation rule table (evaluate(recommend="rules"))
     "intelligence/recommendation/*.toml",
-    # homoglyph vendor pair (UTS #39 snapshot, SHA256-pinned at load time;
-    # 2026-11-09 packaging batch: ships with the wheel so import works
-    # outside the repo; repo tests/datasets copy remains the dev fallback)
+    # homoglyph vendor pair (UTS #39 snapshot, SHA256-pinned at load
+    # time; ships with the wheel so import works outside the repo,
+    # the tests/datasets copy remains the dev fallback)
     "core/foundation/data/confusables/*.json",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# "." first: cross-file imports like `from tests._helper import ...` inside
-# tests/ rely on rootdir being on sys.path (explicitly pinned in the
-# 2026-10-26 directory-migration batch; previously it depended on the
-# launcher implicitly injecting it).
-# "tests" last: root-level test modules (calibration, _helper, ...) stopped
-# being auto-prepended by pytest once test files moved into tests/<group>/
-# subdirectories (pinned in the same 2026-10-26 migration batch).
+# slow marker: heavy corpus cases (e.g. a 10MB full parse ~38s);
+# still run by default, skip with -m "not slow".
+markers = ["slow: heavy corpus test (10MB+ parse), skip with -m 'not slow'"]
+# "." first: tests use `from tests._helper import ...` cross-file
+# imports, which need rootdir on sys.path.
+# "tests" last: tests/<group>/ subdirectories mean root-level test
+# modules are no longer auto-prepended by pytest.
 pythonpath = [".", "src", "tools", "tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
-# Corpus data must not be collected as tests (implementation note,
-# 2026-10-05): pytest 9 natively collects YamlFile under tests/datasets
-# (e.g. the sphinx_projects corpus asset
-# pytest/example/nonpython/test_simple.yaml fails as a spec), and
-# test_*.py-shaped corpus assets would be imported as ghost test modules.
-# Keep pytest's default ignore set and append "datasets".
+# corpus data must not be collected: pytest 9 picks up YamlFile
+# assets under tests/datasets as spec failures, and test_*.py-shaped
+# corpus assets import as ghost test modules. Append "datasets" to
+# the default ignore set.
 norecursedirs = ["*.egg", ".*", "_darcs", "build", "CVS", "dist",
                  "node_modules", "venv", "{arch}", "datasets"]
 addopts = "-v --tb=short"
 
-# Coverage gate (measured TOTAL 85% on 2026-09-23; fail_under keeps a 1pp
-# fluctuation margin).
-# Run as: pytest --cov=provendoc --cov-report=term
+# coverage gate: measured TOTAL 85%, fail_under leaves 1pp slack.
+# run: pytest --cov=provendoc --cov-report=term
 [tool.coverage.run]
 source = ["provendoc"]
 
@@ -160,9 +148,8 @@ target-version = "py310"
 extend-exclude = ["tests/datasets", "examples/datasets"]
 
 [tool.ruff.lint]
-# D enables only the "missing" family: docstring gates for public
-# classes/methods/functions/nested classes/__init__, matching the audit
-# scope of the 2026-09-17 backfill; D100/D104/D105 and style rules stay off.
+# D gates cover only missing docstrings (public class/method/
+# function/nested class/__init__); no style rules.
 select = ["E", "F", "W", "I", "D101", "D102", "D103", "D106", "D107"]
 ignore = ["E501", "E402"]
 
@@ -170,8 +157,7 @@ ignore = ["E501", "E402"]
 # Import-smoke verification scripts: the import itself is the check.
 "benchmarks/verify_all.py" = ["F401"]
 "benchmarks/parser_robustness/verify_packages.py" = ["F401"]
-# The docstring gate covers only the shipped package (src/); tests, tools,
-# scripts, benchmarks, and integration packages are exempt.
+# docstring gates apply to the shipped package (src/) only.
 "tests/**" = ["D"]
 "tools/**" = ["D"]
 "scripts/**" = ["D"]
@@ -180,39 +166,24 @@ ignore = ["E501", "E402"]
 "integrations/**" = ["D"]
 "demo/**" = ["D"]
 "examples/**" = ["D"]
-# One-shot evidence/sampling scripts under specs/: their value is archived
-# evidence, not maintenance; exempt from docstring, ambiguous-name,
-# import-ordering, lambda, and unused-variable rules.
+# specs/ one-shot forensic scripts: kept as archived evidence, not
+# maintained code; skip docstring/style/import-order rules.
 "specs/**" = ["D", "E741", "I001", "E731", "F841", "F401"]
 
 [tool.ruff.lint.isort]
-# review_ledger is the in-house audit CLI under tools/ (pytest's pythonpath
-# includes tools); classifying it first-party keeps the blank-line
-# separation from real third parties like pytest.
+# review_ledger is a project audit CLI under tools/ (on pytest's
+# pythonpath); first-party grouping keeps the third-party block intact.
 known-first-party = ["provendoc", "review_ledger"]
 
-# Type-check gate (introduced 2026-09-18): 100% annotation coverage on the
-# public API surface, no regressions on existing code.
-# Baseline: 345 errors / 91 modules @ mypy 2.3.1 (at introduction); after
-# the 2026-09-26 cleanup rounds the exemption count is zero (324 files clean
-# in a full run; the per-module error-budget baseline
-# tools/mypy_error_baseline.json is empty, and CI ratchets via
-# tools/mypy_budget.py --check — decreases only). New modules are fully
-# checked automatically.
-# python_version is not pinned: it follows the running interpreter. Recent
-# numpy stubs use 3.12+ syntax, so pinning 3.10 would fail to parse on a
-# local 3.13 environment; on the CI 3.10 runner pip installs an older numpy
-# (whose stubs are 3.10-compatible). Both sides hold independently.
+# type-check gate: public API fully annotated; the ratchet only
+# tightens (tools/mypy_budget.py --check enforces a per-module error
+# budget from tools/mypy_error_baseline.json; new modules are fully
+# checked). python_version is not pinned: it follows the runtime;
+# numpy's current stubs use 3.12+ syntax and break under a 3.10 pin.
 #
-# Legacy type: ignore exemptions (24 sites, retirement deadline 2027-03-31):
-#   - 19 optional-dependency no-redef sites (fitz ×16, tomli ×3): patterned
-#     technical debt, to be cleared in one batch once the repo migrates to
-#     try/except imports or upstream stubs become available;
-#   - 5 logic exemptions (report_generator / email_scenario_dqr /
-#     txt_file_facts ×2 / pdf security): each carries an error code and must
-#     be tightened opportunistically when its function is touched.
-#   New exemptions must never be a bare `type: ignore` (an error code is
-#   mandatory); retire at least 2 per quarter, all gone by 2027-03-31.
+# legacy type: ignore exemptions (24, due 2027-03-31): 19 optional-
+# dependency no-redef (fitz x16, tomli x3) plus 5 logic ones. New
+# ignores must carry an error code; bare `type: ignore` is banned.
 [tool.mypy]
 files = ["src"]
 mypy_path = "src"
@@ -222,8 +193,7 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 strict_equality = true
 
-# numpy symbols resolve to Any (its stubs are not followed): smaller
-# analysis surface, faster runs.
+# numpy symbols are Any (stub tracking off): smaller analysis surface.
 [[tool.mypy.overrides]]
 module = ["numpy", "numpy.*"]
 follow_imports = "skip"

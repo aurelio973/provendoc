@@ -24,7 +24,6 @@ This module fixes both:
 """
 
 import logging
-import re
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
@@ -119,7 +118,7 @@ def _stamp_step(document: Any, component: str, fn) -> None:
     """
     try:
         fn()
-    except Exception as exc:  # noqa: BLE001 — 观测盖章绝不拖垮解析
+    except Exception as exc:  # noqa: BLE001 — observation stamps never break parsing
         record_degradation(document, component, exc)
         _log.debug("stamp step %s failed", component, exc_info=True)
 
@@ -263,72 +262,6 @@ def build_format_mismatch_document(file_path, suffix, verification) -> "Document
     metadata["format_verification"] = verification
     _log.warning(
         "Format verification failed for %s: %s",
-        sanitize_log_value(file_path),
-        sanitize_log_value(metadata["parse_error"]),
-    )
-    return Document(text="", metadata=metadata)
-
-
-#: Missing module name (first segment of the ImportError message) → pip extra.
-#: The installable surface follows pyproject's [project.optional-dependencies]
-#: and the README Install section; unmapped → generic guidance (a hint, not a promise).
-_MISSING_MODULE_EXTRA_HINTS = {
-    "pymupdf": "pdf",
-    "fitz": "pdf",
-    "docx": "docx",
-    "olefile": "doc",
-    "pyxlsb": "spreadsheet",
-    "odfpy": "spreadsheet",
-    "pyarrow": "parquet",
-}
-
-
-def _missing_module_name(import_error: BaseException) -> str:
-    """Extract the missing module name from the ImportError message ("No module named 'x'")."""
-    match = re.search(r"No module named '([^']+)'", str(import_error))
-    return match.group(1) if match else ""
-
-
-def build_backend_missing_document(
-    file_path, suffix, import_error
-) -> "Document":
-    """Honest-failure document for a missing optional parser backend
-    (SDK entry points).
-
-    When the suffix is registered but its optional dependency is not
-    installed (parsing .pdf/.docx/.xlsb etc. under a core-only install:
-    the parser module's top-level import raises ImportError), the SDK
-    parse chain never crashes with an exception (README/NOTICE
-    honest-degradation contract: auditable fallback, never a crash):
-    parse_failed + parse_error (missing module and install guidance)
-    are recorded in metadata and the warning is emitted here. Same
-    construction contract as build_format_mismatch_document — the
-    parser never ran, the text is honestly empty, no speculative
-    extraction; the install guidance maps the missing module to a pip
-    extra, degrading to generic guidance when unmapped.
-    """
-    metadata = _build_metadata(file_path)
-    module = _missing_module_name(import_error)
-    extra = _MISSING_MODULE_EXTRA_HINTS.get(module)
-    hint = (
-        f'pip install "provendoc[{extra}]" (or provendoc[all])'
-        if extra
-        else "see the README install section for the matching pip extra"
-    )
-    metadata["file_type"] = suffix.lstrip(".")
-    metadata["parse_failed"] = True
-    metadata["parse_error"] = (
-        f"optional parser backend for {suffix!r} is not installed "
-        f"(missing module: {module or 'unknown'}); "
-        f"install it and retry: {hint}"
-    )
-    metadata["missing_backend"] = {
-        "missing_module": module or "unknown",
-        "pip_extra": extra,
-        "install_hint": hint,
-    }
-    _log.warning(
-        "Optional parser backend missing for %s: %s",
         sanitize_log_value(file_path),
         sanitize_log_value(metadata["parse_error"]),
     )

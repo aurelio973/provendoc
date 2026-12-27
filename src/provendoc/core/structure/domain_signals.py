@@ -5,8 +5,8 @@
 """Domain-family text-convention detection: contracts, medical reports,
 drug instructions, invoices, academic papers, financial statements,
 tech standards (RFC-style documents), email and announcement
-conventions (added in extractor v2, 2026-10-14), exam papers
-(added in extractor v6,
+conventions (added in extractor v2, 2026-10-14 — user directive
+"补一个邮件还有公告"), exam papers (added in extractor v6,
 2026-11-08, exam-vs-questionnaire boundary), government
 administration documents (added in extractor v7, 2026-11-11,
 gov-doc vs announcement/form/regulation-explainer boundary), insurance-clause contract
@@ -818,22 +818,22 @@ _STRONG_KINDS: dict[str, list[tuple[str, int]]] = {
 # number is not a financial statement (gutenberg novels fired the old
 # financial family on 57-100% of books before this, 2026-10-10).
 _WEAK_KINDS: dict[str, frozenset[str]] = {
-    "financial_statement": frozenset({"currency_amounts", "thousands_amounts", "amount_words_zh"}),
-    "exam": frozenset(
-        {"question_numbering", "subitem_letters", "option_lines"}
-    ),
-    # v9 (2026-11-13, p11 first full-chain negative census over all
-    # 1464 files): the English signing conventions are prose-ubiquitous —
-    # gutenberg letter novels ("signed by" + blank-line signatures) and
-    # sphinx docs (the word "signature" + ASCII underscore dividers)
-    # reached the 2-kind quorum on 7 negative files and flipped contract
-    # labels; p10's 184-file spot check never sampled them.  Demoted to
-    # weak for contract: a signature block alone is not a contract —
-    # party or term structure is.  Two-sided: the iachina 30/30 GT recall
-    # is unaffected (all strong via insurance_parties>=3, zero
-    # quorum-path positives), and the zh signing kind keeps its vote
-    # (no zh FP observed in the census).
-    "contract": frozenset({"signature_words_en", "signature_line"}),
+"financial_statement": frozenset({"currency_amounts", "thousands_amounts", "amount_words_zh"}),
+"exam": frozenset(
+{"question_numbering", "subitem_letters", "option_lines"}
+),
+# v9 (2026-11-13, p11 first full-chain negative census over all
+# 1464 files): the English signing conventions are prose-ubiquitous —
+# gutenberg letter novels ("signed by" + blank-line signatures) and
+# sphinx docs (the word "signature" + ASCII underscore dividers)
+# reached the 2-kind quorum on 7 negative files and flipped contract
+# labels; p10's 184-file spot check never sampled them.  Demoted to
+# weak for contract: a signature block alone is not a contract —
+# party or term structure is.  Two-sided: the iachina 30/30 GT recall
+# is unaffected (all strong via insurance_parties>=3, zero
+# quorum-path positives), and the zh signing kind keeps its vote
+# (no zh FP observed in the census).
+"contract": frozenset({"signature_words_en", "signature_line"}),
 }
 
 # Mention-only kinds (2026-11-01): these markers only claim "this
@@ -1267,7 +1267,7 @@ def detect_domain_signals(text: str) -> dict[str, Any]:
             "the family's single strong kind. v7 "
             "(2026-11-11) adds the government_document family "
             "(公文 vs 公告/表格/法规讲解 boundary, calibrated in "
-            "_adv_tmp/p8 probes v0-v6 on the samr 376-file corpus: "
+            "p8 probes v0-v6 on the samr 376-file corpus: "
             "gov-narrative slice 256/278 on the production chain — "
             "strong 188 / quorum 68, "
             "22 honest misses registered in the bucket note; chinese "

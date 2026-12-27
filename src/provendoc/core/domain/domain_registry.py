@@ -564,17 +564,17 @@ class DomainBenchmarkSpec:
     """
 
     evaluator_name: str
-    """metadata["benchmark"]["evaluator"] 上报的评估器名。"""
+    """Evaluator name reported in metadata["benchmark"]."""
 
     evaluator_attr: str
-    """Provendoc 实例属性名（getattr 延迟解析，避免本模块
-    反向依赖 intelligence 层造成循环导入）。"""
+    """Provendoc instance attribute (lazy getattr, avoiding a
+    circular import on the intelligence layer)."""
 
     stage: str
-    """RuntimeProfiler 的 stage 标签（沿用既有标签，行为不变）。"""
+    """RuntimeProfiler stage label."""
 
     accepts_strategy: bool
-    """评估器签名是 evaluate(document, repr, strategy) 还是两参。"""
+    """Whether the evaluator takes (document, repr, strategy) or two args."""
 
     def invoke(
         self, evaluator: Any, document: Any,

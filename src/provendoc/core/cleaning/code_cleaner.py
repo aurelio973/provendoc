@@ -77,7 +77,7 @@ class CodeCleaner:
                     original_text="\n".join(lines[:start]),
                     decision="removed",
                     semantics=BlankLineSemantics.ARTIFACT,
-                    reason="代码文件开头的纯空行不承载代码或注释语义",
+                    reason="pure leading blanks in a code file carry no code or comment semantics",
                     confidence="high",
                 )
             )
@@ -88,7 +88,7 @@ class CodeCleaner:
                     original_text="\n".join(lines[end:]),
                     decision="removed",
                     semantics=BlankLineSemantics.ARTIFACT,
-                    reason="代码文件末尾的纯空行不承载代码或注释语义",
+                    reason="pure trailing blanks in a code file carry no code or comment semantics",
                     confidence="high",
                 )
             )
@@ -116,7 +116,7 @@ class CodeCleaner:
                         decision="collapsed",
                         semantics=BlankLineSemantics.STRUCTURAL,
                         reason=(
-                            "连续纯空行压缩至两个；不影响代码、注释、缩进或行内空白"
+                            "runs of pure blanks compressed to two; code, comments, indentation and inline whitespace untouched"
                         ),
                         confidence="high",
                     )

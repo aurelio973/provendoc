@@ -103,15 +103,20 @@ class FailureMode(Enum):
 # ======================================
 
 SEVERITY_LEVELS = ("critical", "error", "warning", "info")
-"""分级刻度（严重→轻）。
+"""Grading scale (severe → light).
 
-旧刻度映射: critical→critical, high→error, medium→warning, low→info。
+Old scale mapping: critical→critical, high→error, medium→warning,
+low→info.
 """
 
 CONFIRMED_THRESHOLD = 0.6
-"""detected ≠ confirmed：confidence 达到该阈值才算 confirmed failure。
-低于阈值的是 suspicion——检测器有信号但证据弱（如启发式 marker
-匹配），只能作为统计/复核信号，不应直接阻断或计入硬性惩罚。"""
+"""detected ≠ confirmed: only confidence at or above this threshold counts as a confirmed failure.
+
+Below the threshold it is a suspicion — the detector has a signal
+but weak evidence (e.g. heuristic marker matches); usable only as a
+statistical/review signal, never for direct blocking or hard
+penalties.
+"""
 
 
 @dataclass
@@ -128,10 +133,10 @@ class FailureInstance:
     severity: Literal["critical", "error", "warning", "info"]
     description: str
     affected_chunks: List[int]  # chunk indices
-    evidence: Dict[str, Any]  # 检测证据
-    fix_strategy: str  # 建议修复策略
-    confidence: float = 1.0  # 证据强度 [0.0, 1.0]
-    blocking: bool = False  # 运行时熔断信号（独立于 severity）
+    evidence: Dict[str, Any]  # detection evidence
+    fix_strategy: str  # suggested fix strategy
+    confidence: float = 1.0  # evidence strength [0.0, 1.0]
+    blocking: bool = False  # runtime circuit-breaker signal (orthogonal to severity)
 
     def __post_init__(self):
         if not (0.0 <= self.confidence <= 1.0):
@@ -158,7 +163,7 @@ class FailureReport:
     total_chunks: int
     failures: List[FailureInstance]
     summary: Dict[str, int]  # mode -> count
-    risk_score: float  # 0-1, 综合风险分数
+    risk_score: float  # 0-1, composite risk score
 
     def has_critical(self) -> bool:
         """Whether a severity=critical AND confirmed failure instance exists."""
@@ -192,100 +197,100 @@ class FailureReport:
 
 FAILURE_MODE_DEFINITIONS: Dict[FailureMode, _ModeDefinition] = {
     FailureMode.CODE_EXPLANATION_SPLIT: {
-        "description": "代码块和前置/后置解释文本被分到不同 chunk",
-        "detection": "相邻 chunk 中，一个以代码块结尾，下一个以解释文本开头（或反之）",
+        "description": "code block and its preceding/following explanation land in different chunks",
+        "detection": "among adjacent chunks, one ends with a code block and the next starts with explanation text (or vice versa)",
         "severity": "critical",
-        "blocking": True,  # 代码执行语义断裂：可能影响安全/执行语义
-        "example": "'以下是排序算法实现：' 在 chunk A，代码块在 chunk B",
-        "fix": "将代码块和紧邻的解释文本合并到同一 chunk",
+        "blocking": True,  # code execution semantics broken: may affect safety/execution semantics
+        "example": "'以下是排序算法实现：' in chunk A, the code block in chunk B",
+        "fix": "merge the code block and its adjacent explanation text into the same chunk",
     },
     FailureMode.DEFINITION_EXAMPLE_SPLIT: {
-        "description": "定义/概念和示例/用例被切断",
-        "detection": "包含 '例如'/'比如'/'for example' 的段落被切分到两个 chunk",
+        "description": "definition/concept and its example/use case get split",
+        "detection": "a paragraph containing '例如'/'比如'/'for example' is split across two chunks",
         "severity": "error",
         "blocking": False,
-        "example": "'递归函数是指...' 在 chunk A，'例如，计算阶乘...' 在 chunk B",
-        "fix": "检测 explanation markers，避免在 marker 附近切分",
+        "example": "'递归函数是指...' in chunk A, '例如，计算阶乘...' in chunk B",
+        "fix": "detect explanation markers, avoid splitting near a marker",
     },
     FailureMode.HEADING_AMBIGUITY: {
-        "description": "heading 脱离上下文后语义不明确",
-        "detection": "chunk 只包含 heading 文本，没有足够上下文说明其含义",
+        "description": "a heading is semantically ambiguous once detached from its context",
+        "detection": "the chunk contains only heading text, without enough context to say what it means",
         "severity": "warning",
         "blocking": False,
-        "example": "chunk 只包含 '## 配置'，没有说明是什么的配置",
-        "fix": "heading chunk 必须携带父 heading path 和至少一段说明文本",
+        "example": "the chunk contains only '## 配置', with no hint of configuration of what",
+        "fix": "a heading chunk must carry its parent heading path and at least one explanatory passage",
     },
     FailureMode.SECTION_CONTEXT_LOSS: {
-        "description": "section 内容缺少 heading 上下文",
-        "detection": "chunk 包含 section 内容，但 heading_path 不完整或缺失",
-        "severity": "error",  # 解析证据丢失
+        "description": "section content lacks heading context",
+        "detection": "the chunk contains section content, but heading_path is incomplete or missing",
+        "severity": "error",  # parsing evidence lost
         "blocking": False,
-        "example": "chunk 包含 '设置 timeout 为 30 秒'，但不知道属于哪个 section",
-        "fix": "确保所有 chunk 都有完整的 heading_path",
+        "example": "the chunk contains '设置 timeout 为 30 秒' with no indication of which section it belongs to",
+        "fix": "ensure every chunk carries a complete heading_path",
     },
     FailureMode.CROSS_REFERENCE_BREAK: {
-        "description": "跨引用关系被切断",
-        "detection": "chunk 包含 '参见第 X 节'/'详见上文' 等引用，但目标不在同一 chunk",
+        "description": "a cross-reference is cut",
+        "detection": "the chunk contains a reference like '参见第 X 节'/'详见上文' but the target is not in the same chunk",
         "severity": "warning",
         "blocking": False,
-        "example": "'详见 3.2 节的安全配置' 在 chunk A，3.2 节内容在 chunk B",
-        "fix": "检测 cross-reference 信号，优先将引用目标合并",
+        "example": "'详见 3.2 节的安全配置' in chunk A, the content of section 3.2 in chunk B",
+        "fix": "detect cross-reference signals, prefer merging the reference target",
     },
     FailureMode.PROCEDURE_STEP_SPLIT: {
-        "description": "步骤列表被切断",
-        "detection": "有序列表（1. 2. 3.）被分到多个 chunk",
+        "description": "a step list gets cut",
+        "detection": "an ordered list (1. 2. 3.) is split across multiple chunks",
         "severity": "error",
         "blocking": False,
-        "example": "'步骤 1：下载安装包' 在 chunk A，'步骤 2：运行安装程序' 在 chunk B",
-        "fix": "步骤列表必须保持完整，或至少保持步骤连续性",
+        "example": "'步骤 1：下载安装包' in chunk A, '步骤 2：运行安装程序' in chunk B",
+        "fix": "step lists must stay complete, or at least keep step continuity",
     },
     FailureMode.TABLE_DESCRIPTION_SPLIT: {
-        "description": "表格和描述文本分离",
-        "detection": "表格 chunk 缺少表头说明或表格后的解释文本",
+        "description": "table and its description text separated",
+        "detection": "the table chunk lacks the header caption or the explanation text following the table",
         "severity": "warning",
         "blocking": False,
-        "example": "表格 chunk 只有数据，没有 '表 1：用户角色权限' 的说明",
-        "fix": "表格必须携带标题/描述，或确保描述文本在同一 chunk",
+        "example": "the table chunk has data only, without a '表 1：用户角色权限' caption",
+        "fix": "tables must carry their caption/description, or the description text must be in the same chunk",
     },
     FailureMode.LIST_ITEM_SPLIT: {
-        "description": "无序列表被切断",
-        "detection": "相邻 chunk 中，前一个末行与后一个首行同为列表项且标记一致（- / * / + / •）",
+        "description": "an unordered list gets cut",
+        "detection": "among adjacent chunks, the previous chunk's last line and the next chunk's first line are both list items with the same marker (- / * / + / •)",
         "severity": "error",
         "blocking": False,
-        "example": "'- 检查网络连接' 在 chunk A，'- 重启服务' 在 chunk B",
-        "fix": "列表整体保持在一个 chunk，或在列表边界切分",
+        "example": "'- 检查网络连接' in chunk A, '- 重启服务' in chunk B",
+        "fix": "keep the whole list in one chunk, or split at the list boundary",
     },
     FailureMode.HIERARCHY_AMBIGUITY: {
-        "description": "子 heading 缺少父 heading 上下文",
-        "detection": "chunk 包含 level>1 heading 但 heading_path 深度不足",
+        "description": "a child heading lacks its parent heading context",
+        "detection": "the chunk contains a level>1 heading but heading_path is too shallow",
         "severity": "warning",
         "blocking": False,
-        "example": "chunk 只有 '### 网络配置'，heading_path 丢失 '## 部署' 等父级",
-        "fix": "确保 chunk 携带完整的 heading_path",
+        "example": "the chunk has only '### 网络配置', heading_path lost parents like '## 部署'",
+        "fix": "ensure the chunk carries a complete heading_path",
     },
     FailureMode.EXPLANATION_CODE_SPLIT: {
-        "description": "代码块与其后置解释分离",
-        "detection": "chunk 以代码块结尾，下一个 chunk 以 '上述代码'/'该函数' 等指代开头",
+        "description": "a code block separated from its following explanation",
+        "detection": "the chunk ends with a code block and the next chunk starts with an anaphora like '上述代码'/'该函数'",
         "severity": "error",
         "blocking": False,
-        "example": "代码块在 chunk A，'上述代码首先…' 在 chunk B",
-        "fix": "将代码块与紧随的解释文本合并到同一 chunk",
+        "example": "the code block in chunk A, '上述代码首先…' in chunk B",
+        "fix": "merge the code block and its immediately following explanation text into the same chunk",
     },
     FailureMode.DISCOURSE_SPLIT: {
-        "description": "话语连贯性被切断（承接/指代标记跨 chunk）",
-        "detection": "承接/指代 marker（随后/然后/因此等）位于 chunk 末尾，延续内容在下一 chunk",
+        "description": "discourse continuity cut (transition/anaphora markers straddling chunks)",
+        "detection": "a transition/anaphora marker (随后/然后/因此 etc.) sits at the end of a chunk while the continuation lives in the next chunk",
         "severity": "error",
         "blocking": False,
-        "example": "'随后路由到编排层' 在 chunk A，编排层细节在 chunk B",
-        "fix": "避免在 discourse marker 附近切分",
+        "example": "'随后路由到编排层' in chunk A, the orchestration-layer details in chunk B",
+        "fix": "avoid splitting near discourse markers",
     },
     FailureMode.SEMANTIC_DRIFT: {
-        "description": "chunk 内容跨越 section 边界，前段内容失去所属上下文",
-        "detection": "chunk 首个 heading 出现在非首行（heading 之前还有正文）",
-        "severity": "warning",  # 可能的话题跳转
+        "description": "the chunk crosses a section boundary; the earlier part loses its owning context",
+        "detection": "the chunk's first heading appears on a non-first line (body text precedes the heading)",
+        "severity": "warning",  # possible topic jump
         "blocking": False,
-        "example": "chunk 以部署小节结尾内容开头，中途出现 '# 监控告警' 新小节",
-        "fix": "在 section 边界切分，不要把两个 section 的内容并入同一 chunk",
+        "example": "the chunk starts with the tail of a deployment subsection, then a '# 监控告警' new subsection appears mid-chunk",
+        "fix": "split at section boundaries; don't merge two sections' content into one chunk",
     },
 }
 
@@ -359,14 +364,14 @@ class CodeExplanationSplitDetector(FailureDetector):
             if curr_has_explanation and next_has_code and not curr_has_code:
                 failures.append(_instance(
                     mode=FailureMode.CODE_EXPLANATION_SPLIT,
-                    description=f"chunk {i} 包含解释文本，chunk {i+1} 包含代码块",
+                    description=f"chunk {i} contains explanation text, chunk {i+1} contains the code block",
                     affected_chunks=[i, i + 1],
                     evidence={
                         "explanation_text": curr_text[-100:],
                         "code_start": next_text[:100],
                     },
-                    confidence=0.8,  # 代码围栏属结构性证据
-                    fix_strategy="将代码块和前置解释文本合并",
+                    confidence=0.8,  # code fences are structural evidence
+                    fix_strategy="merge the code block and its preceding explanation text",
                 ))
 
         return failures
@@ -401,20 +406,20 @@ class DefinitionExampleSplitDetector(FailureDetector):
                         "```" in next_start or
                         "比如" in next_start or
                         "例如" in next_start or
-                        len(next_text) > 10  # 只要有内容就算
+                        len(next_text) > 10  # any content counts
                     )
                     if is_example:
                         failures.append(_instance(
                             mode=FailureMode.DEFINITION_EXAMPLE_SPLIT,
-                            description=f"'{marker}' 在 chunk {i}，示例内容在 chunk {i+1}",
+                            description=f"'{marker}' in chunk {i}, the example content in chunk {i+1}",
                             affected_chunks=[i, i + 1],
                             evidence={
                                 "marker": marker,
                                 "context_before": curr_text[-100:],
                                 "context_after": next_text[:100],
                             },
-                            confidence=0.5,  # marker 启发式，判定条件较宽松
-                            fix_strategy="避免在 explanation marker 附近切分",
+                            confidence=0.5,  # heuristic marker, loose criterion
+                            fix_strategy="avoid splitting near an explanation marker",
                         ))
                         break
 
@@ -438,14 +443,14 @@ class DefinitionExampleSplitDetector(FailureDetector):
                     if any(m in curr_text for m in definition_markers):
                         failures.append(_instance(
                             mode=FailureMode.DEFINITION_EXAMPLE_SPLIT,
-                            description=f"定义在 chunk {i}，'{marker}' 开头的示例在 chunk {i+1}",
+                            description=f"definition in chunk {i}, the example starting with '{marker}' in chunk {i+1}",
                             affected_chunks=[i, i + 1],
                             evidence={
                                 "context_before": curr_text[-100:],
                                 "example_start": next_text[:100],
                             },
-                            confidence=0.7,  # 定义 marker + 示例开头双重证据
-                            fix_strategy="将定义句与其示例合并到同一 chunk",
+                            confidence=0.7,  # double evidence: definition marker + example head
+                            fix_strategy="merge the definition sentence and its example into the same chunk",
                         ))
                         break
 
@@ -470,15 +475,15 @@ class HeadingAmbiguityDetector(FailureDetector):
                 if not heading_path or len(heading_path) < 2:
                     failures.append(_instance(
                         mode=FailureMode.HEADING_AMBIGUITY,
-                        description=f"chunk {i} 只包含孤立 heading: {lines[0][:50]}",
+                        description=f"chunk {i} contains only an isolated heading: {lines[0][:50]}",
                         affected_chunks=[i],
                         evidence={
                             "heading": lines[0],
                             "heading_path": heading_path,
                             "chunk_length": len(text),
                         },
-                        confidence=0.8,  # 单行 heading 结构性证据
-                        fix_strategy="heading chunk 必须携带父 heading path 和说明文本",
+                        confidence=0.8,  # single-line heading is structural evidence
+                        fix_strategy="a heading chunk must carry its parent heading path and explanatory text",
                     ))
 
         return failures
@@ -501,7 +506,7 @@ class SectionContextLossDetector(FailureDetector):
             if len(text) > 100 and not heading_path and not heading:
                 failures.append(_instance(
                     mode=FailureMode.SECTION_CONTEXT_LOSS,
-                    description=f"chunk {i} 有内容但缺少 heading 上下文",
+                    description=f"chunk {i} has content but lacks heading context",
                     affected_chunks=[i],
                     evidence={
                         "chunk_length": len(text),
@@ -509,8 +514,8 @@ class SectionContextLossDetector(FailureDetector):
                         "heading": heading,
                         "content_preview": text[:100],
                     },
-                    confidence=0.8,  # metadata 缺失属结构性证据
-                    fix_strategy="确保所有内容 chunk 都有 heading_path",
+                    confidence=0.8,  # missing metadata is structural evidence
+                    fix_strategy="ensure every content chunk has a heading_path",
                 ))
 
         return failures
@@ -570,14 +575,14 @@ class ProcedureStepSplitDetector(FailureDetector):
                 ):
                     failures.append(_instance(
                         mode=FailureMode.PROCEDURE_STEP_SPLIT,
-                        description=f"步骤 {curr_number} 和 {next_number} 被分到不同 chunk",
+                        description=f"steps {curr_number} and {next_number} landed in different chunks",
                         affected_chunks=[i, i + 1],
                         evidence={
                             "step_before": last_line[:100],
                             "step_after": first_line[:100],
                         },
-                        confidence=0.9,  # 编号连续性是强结构性证据
-                        fix_strategy="步骤列表应保持完整或在步骤边界切分",
+                        confidence=0.9,  # number continuity is strong structural evidence
+                        fix_strategy="keep step lists complete, or split at step boundaries",
                     ))
 
         return failures
@@ -621,13 +626,13 @@ class CrossReferenceBreakDetector(FailureDetector):
                 for match in re.finditer(pattern, text):
                     ref = match.group(1)
                     if ref in targets and targets[ref] == i:
-                        continue  # 引用目标就在同一 chunk，无断裂
+                        continue  # reference target is in the same chunk — no break
                     if ref in targets:
                         failures.append(_instance(
                             mode=FailureMode.CROSS_REFERENCE_BREAK,
                             description=(
-                                f"chunk {i} 引用 {ref} 节，"
-                                f"但目标内容在 chunk {targets[ref]}"
+                                f"chunk {i} references section {ref}, "
+                                f"but the target content lives in chunk {targets[ref]}"
                             ),
                             affected_chunks=[i, targets[ref]],
                             evidence={
@@ -635,14 +640,14 @@ class CrossReferenceBreakDetector(FailureDetector):
                                 "reference_number": ref,
                                 "target_chunk": targets[ref],
                             },
-                            confidence=0.8,  # 编号引用与目标行匹配属结构性证据
-                            fix_strategy="将引用句与目标小节合并，或在 chunk 中携带目标摘要",
+                            confidence=0.8,  # numbered reference + target-line match is structural evidence
+                            fix_strategy="merge the reference sentence with the target subsection, or carry a target summary in the chunk",
                         ))
                     else:
                         failures.append(_instance(
                             mode=FailureMode.CROSS_REFERENCE_BREAK,
                             description=(
-                                f"chunk {i} 引用 {ref} 节，但目标在所有 chunk 中均不可见"
+                                f"chunk {i} references section {ref}, but the target is not visible in any chunk"
                             ),
                             affected_chunks=[i],
                             evidence={
@@ -650,8 +655,8 @@ class CrossReferenceBreakDetector(FailureDetector):
                                 "reference_number": ref,
                                 "target_chunk": None,
                             },
-                            confidence=0.5,  # 悬空引用：目标可能只是未被 chunk 化
-                            fix_strategy="引用目标缺失时在 chunk 内补目标上下文摘要",
+                            confidence=0.5,  # dangling reference: the target may simply not have been chunked
+                            fix_strategy="when the reference target is missing, add a target context summary inside the chunk",
                         ))
         return failures
 
@@ -680,21 +685,21 @@ class TableDescriptionSplitDetector(FailureDetector):
             if self.TABLE_MARKER not in text:
                 continue
             if re.search(self.TITLE_PATTERN, text):
-                continue  # 标题随表格在同一 chunk，无分离
+                continue  # caption travels with the table in the same chunk — no split
 
             if i > 0:
                 previous_tail = texts[i - 1][-120:]
                 if re.search(self.TITLE_PATTERN, previous_tail) and self.TABLE_MARKER not in previous_tail:
                     failures.append(_instance(
                         mode=FailureMode.TABLE_DESCRIPTION_SPLIT,
-                        description=f"表格在 chunk {i}，其标题留在 chunk {i-1}",
+                        description=f"the table is in chunk {i}, its caption left behind in chunk {i-1}",
                         affected_chunks=[i - 1, i],
                         evidence={
                             "title_context": previous_tail,
                             "table_preview": text[:100],
                         },
-                        confidence=0.8,  # 表标题模式 + 相邻表格行双重证据
-                        fix_strategy="将表标题与表格数据合并到同一 chunk",
+                        confidence=0.8,  # double evidence: caption pattern + adjacent table rows
+                        fix_strategy="merge the table caption with the table data into the same chunk",
                     ))
 
             if i < len(texts) - 1:
@@ -702,14 +707,14 @@ class TableDescriptionSplitDetector(FailureDetector):
                 if next_head.startswith(self.NOTES_PREFIXES):
                     failures.append(_instance(
                         mode=FailureMode.TABLE_DESCRIPTION_SPLIT,
-                        description=f"表格在 chunk {i}，其脚注落在 chunk {i+1}",
+                        description=f"the table is in chunk {i}, its footnote landed in chunk {i+1}",
                         affected_chunks=[i, i + 1],
                         evidence={
                             "table_tail": text[-100:],
                             "notes_start": texts[i + 1][:100],
                         },
-                        confidence=0.7,  # 脚注前缀模式匹配
-                        fix_strategy="将表格与脚注（\"注：…\"）合并到同一 chunk",
+                        confidence=0.7,  # footnote prefix pattern match
+                        fix_strategy='merge the table with its footnote ("注：…") into the same chunk',
                     ))
         return failures
 
@@ -756,8 +761,8 @@ class ListItemSplitDetector(FailureDetector):
                 failures.append(_instance(
                     mode=FailureMode.LIST_ITEM_SPLIT,
                     description=(
-                        f"列表项 '{curr_lines[-1][:30]}' 在 chunk {i}，"
-                        f"'{next_lines[0][:30]}' 在 chunk {i+1}"
+                        f"list item '{curr_lines[-1][:30]}' in chunk {i}, "
+                        f"'{next_lines[0][:30]}' in chunk {i+1}"
                     ),
                     affected_chunks=[i, i + 1],
                     evidence={
@@ -765,8 +770,8 @@ class ListItemSplitDetector(FailureDetector):
                         "item_before": curr_lines[-1][:100],
                         "item_after": next_lines[0][:100],
                     },
-                    confidence=0.9,  # 列表标记一致是强结构性证据
-                    fix_strategy="列表整体保持在一个 chunk，或在列表边界切分",
+                    confidence=0.9,  # matching list markers are strong structural evidence
+                    fix_strategy="keep the whole list in one chunk, or split at the list boundary",
                 ))
 
         return failures
@@ -808,15 +813,15 @@ class ExplanationCodeSplitDetector(FailureDetector):
                 failures.append(_instance(
                     mode=FailureMode.EXPLANATION_CODE_SPLIT,
                     description=(
-                        f"代码块在 chunk {i} 结尾，其回指解释从 chunk {i+1} 开头"
+                        f"the code block ends chunk {i}, its back-referencing explanation starts chunk {i+1}"
                     ),
                     affected_chunks=[i, i + 1],
                     evidence={
                         "code_tail": curr_text[-100:],
                         "explanation_start": next_text[:100],
                     },
-                    confidence=0.9,  # 代码围栏结尾 + 回指标记双重结构性证据
-                    fix_strategy="将代码块与紧随的解释文本合并到同一 chunk",
+                    confidence=0.9,  # double structural evidence: code-fence ending + anaphora marker
+                    fix_strategy="merge the code block with the immediately following explanation text",
                 ))
 
         return failures
@@ -850,14 +855,14 @@ class SemanticDriftDetector(FailureDetector):
                     in_code_fence = not in_code_fence
                     continue
                 if in_code_fence:
-                    continue  # 代码块内的 '#' 注释不是 heading
+                    continue  # a '#' comment inside a code block is not a heading
                 if re.match(self.HEADING_PATTERN, line):
                     if line_index >= 1:
                         failures.append(_instance(
                             mode=FailureMode.SEMANTIC_DRIFT,
                             description=(
-                                f"chunk {i} 首个 heading 出现在第 {line_index + 1} 行，"
-                                f"之前的内容属于上一节"
+                                f"chunk {i}'s first heading appears on line {line_index + 1}, "
+                                f"the content before it belongs to the previous section"
                             ),
                             affected_chunks=[i],
                             evidence={
@@ -866,10 +871,10 @@ class SemanticDriftDetector(FailureDetector):
                                 "content_before": text.split('\n')[0][:100],
                                 "heading_path": metadata.get('heading_path', []),
                             },
-                            confidence=0.7,  # heading 位置证据，但合法小节开头也可能误报
-                            fix_strategy="在 section 边界切分，不要把两个 section 的内容并入同一 chunk",
+                            confidence=0.7,  # heading-position evidence, but legitimate subsection openings may false-positive
+                            fix_strategy="split at section boundaries; don't merge two sections' content into one chunk",
                         ))
-                    break  # 只看首个 heading：heading 在首行的多 section chunk 不算漂移
+                    break  # only the first heading matters: a multi-section chunk with a first-line heading is not drift
 
         return failures
 
@@ -979,15 +984,15 @@ class DiscourseSplitDetector(FailureDetector):
                     if len(next_text) > 20:
                         failures.append(_instance(
                             mode=FailureMode.DISCOURSE_SPLIT,
-                            description=f"'{marker}' 在 chunk {i}，延续内容在 chunk {i+1}",
+                            description=f"'{marker}' in chunk {i}, the continuation in chunk {i+1}",
                             affected_chunks=[i, i + 1],
                             evidence={
                                 "marker": marker,
                                 "context_before": curr_text[-100:],
                                 "context_after": next_text[:100],
                             },
-                            confidence=0.5,  # marker 启发式，误报可能高（句子内正常承接）
-                            fix_strategy="避免在 discourse marker 附近切分",
+                            confidence=0.5,  # heuristic marker, high false-positive risk (normal in-sentence continuation)
+                            fix_strategy="avoid splitting near a discourse marker",
                         ))
                         break
 
@@ -1034,15 +1039,15 @@ class HierarchyAmbiguityDetector(FailureDetector):
             if deepest_level > 1 and len(heading_path) < deepest_level - 1:
                 failures.append(_instance(
                     mode=FailureMode.HIERARCHY_AMBIGUITY,
-                    description=f"chunk {i} 包含 level {deepest_level} heading 但 heading_path 不完整",
+                    description=f"chunk {i} contains a level {deepest_level} heading but its heading_path is incomplete",
                     affected_chunks=[i],
                     evidence={
                         "heading_path": heading_path,
                         "deepest_level": deepest_level,
                         "content_preview": text[:100],
                     },
-                    confidence=0.8,  # heading 层级与 metadata 深度比对属结构性证据
-                    fix_strategy="确保 chunk 携带完整的 heading_path",
+                    confidence=0.8,  # heading-level vs metadata-depth comparison is structural evidence
+                    fix_strategy="ensure the chunk carries a complete heading_path",
                 ))
 
         return failures

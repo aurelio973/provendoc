@@ -6,7 +6,7 @@ Just enough structure to persist through the pipeline:
   - block types (body, code, table, list, quote)
   - position ranges (char offsets in document text)
 
-Design principles:
+Design principles (per user direction):
   - Parser extracts observable signals
   - StructureAnalyzer organizes into this tree
   - MetadataEnricher queries this tree to enrich chunks

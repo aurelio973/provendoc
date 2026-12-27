@@ -58,16 +58,16 @@ CONTEXT_SELF_CONTAINMENT_VERSION = "context_self_containment_v1"
 # ---- Text-signal primitives (structural evidence, not heuristic guesses) ----
 
 _HEADING_LINE = re.compile(r"^\s{0,3}(#{1,6})\s+\S")
-"""markdown heading 行（与 failure_modes.SemanticDriftDetector 同刻度）。"""
+"""A markdown heading line (same scale as failure_modes.SemanticDriftDetector)."""
 
 _CONTEXT_PREFIX = re.compile(
     r"^\s*\[(?:context|上下文|语境)\s*[:：][^\]]{0,120}\]",
     re.IGNORECASE,
 )
-"""注入的上下文前缀行，如 D_section_context 的 "[Context: 父 > 标题]"。"""
+"""An injected context-prefix line, e.g. D_section_context's "[Context: parent > title]"."""
 
 _TABLE_SEPARATOR = re.compile(r"^\s*\|?[\s:\-|]*-{2,}[\s:\-|]*\|?\s*$")
-"""markdown 表格分隔行（|---|---| 形态）。"""
+"""A markdown table separator line (|---|---| shape)."""
 
 # ---- Diagnostics-only: dangling-reference markers (counted only, not scored) ----
 
@@ -223,7 +223,7 @@ class ContextSelfContainment(SemanticInvariant):
         if mode in (None, "none"):
             rate_b = None
         else:
-            rate_b = rate_a  # 同一证据口径：承诺的上下文是否物化
+            rate_b = rate_a  # same evidence basis: is the promised context materialized
 
         # ---- Signal C: structural self-containment (orphan row / orphan heading proxies) ----
         table_fragments: List[int] = []

@@ -37,7 +37,7 @@ from provendoc.sdk.export import (
 #     server to INFO; PROVENDOC_LOG_LEVEL overrides both.
 _logging.getLogger(__name__).addHandler(_logging.NullHandler())
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "Provendoc",

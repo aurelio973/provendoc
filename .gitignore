@@ -1,12 +1,12 @@
-# Python
+# Python cache
 __pycache__/
-*.py[cod]
+*.pyc
 
-# Virtual environments
+# Virtual environment
 .venv/
 venv/
 
-# Test / coverage caches
+# Test / coverage cache
 .pytest_cache/
 .coverage
 htmlcov/
@@ -26,6 +26,59 @@ jobs/
 # Parse cache
 .cache/
 
+# Benchmarks corpus sources (downloaded data, not tracked)
+benchmarks/corpus/sources/*/
+benchmarks/retrieval_e2e/data_raw/
+# Derived NQ corpora (regenerable via scripts/build_nq_full_corpus.py etc.; ~80MB each)
+benchmarks/retrieval_e2e/nq_full_corpus.jsonl
+benchmarks/retrieval_e2e/nq_full_mixed_corpus.jsonl
+
+# Real public PDF corpora: retain download scripts and manifests, but generate
+# potentially large source assets locally from their license-traceable origins.
+tests/datasets/pdf/real_public/*/pdf/
+# source_metadata 内容不入库, 但 license.json 许可证据例外(开源审计需要)
+tests/datasets/pdf/real_public/*/source_metadata/*
+!tests/datasets/pdf/real_public/*/source_metadata/license.json
+
+# Real public code corpora: same convention as the PDF corpora.
+tests/datasets/code/real_public/*/files/
+
+# Real public corpora for every format (universal downloader): manifests are
+# tracked, downloaded/sharded/dirty-derived assets are not.
+tests/datasets/*/real_public/*/files/
+
+# 图像数据集资产目录（研究限定语料扫描图集，仅本地）
+# 保留，清单类文件作为 manifest 可入库（2026-10-17
+# 立规，沿「manifest tracked, assets local」既有惯例）。
+tests/datasets/*/real_public/*/imgs/
+
+# 图像语料的标注文件与来源物证（2026-11-03 fuxijia_vat 立规）：无上游
+# LICENSE 的数据集 local_only——图片/标注/上游 Readme 全部仅本地缓存，
+# 只允许手写 manifest（来源+校验和+用途）入库。仅限 img 树；pdf 树的
+# source_metadata 沿用上方 pdf 专属规则（license.json 例外入库）。
+tests/datasets/img/real_public/*/annotations/
+tests/datasets/img/real_public/*/source_metadata/
+
+# Per-run corpus stats written by tests (e.g. rtf v2_run_stats.json):
+# anchors live in test code, run stats are local-only evidence.
+tests/datasets/*/real_public/*/*_run_stats.json
+
+# Real public txt corpora: assets sit at the corpus root (not under files/)
+# and inside category subdirs (thucnews/<category>/...); same convention —
+# manifests tracked, local assets not (2026-09-30 用户拍板：语料资产只在本地).
+tests/datasets/txt/real_public/**/*.txt
+
+# Corpus downloader cache (GitHub tree listings, large source files)
+tests/datasets/.download_cache/
+
+# scanned_books corpus retired 2026-09-17 (copyrighted scanned volumes were
+# purged from git history). Defensive rule: real_public source assets belong
+# under ignored subdirs (*/pdf/, */files/), never at the corpus root.
+tests/datasets/pdf/real_public/*/*.pdf
+# Local-only copy of the retired corpus (kept on this machine for the OCR
+# smoke path; never commit — open-source upload uses a curated 50-file set).
+tests/datasets/pdf/real_public/scanned_books/
+
 # IDE
 .idea/
 .vscode/
@@ -33,6 +86,49 @@ jobs/
 # Lint cache
 .ruff_cache/
 
-# OCR language packs (Tesseract traineddata binaries; see
-# provendoc.toml.example for download pointers)
+# OCR 语言包（traineddata 二进制，下载见 provendoc.toml.example 注释）
 .tessdata/
+
+# Acceptance 验收语料（真实文档，可能含敏感内容；保留说明与模板）
+acceptance/corpus/*
+!acceptance/corpus/README.txt
+
+# 一次性调试探针（仓库根，永不入库）
+/_probe_*.py
+/_diag_*
+/_scan_*
+/_perf_profile.json
+/_*.log
+
+# 对抗轮临时工作区（探针脚本/中间产物，永不入库）
+/_adv_tmp/
+
+# 本地专属归档目录（原 OmniIngestion_workspace_archive，2026-10-06 清理收编为
+# .archive/）：含 2026-09-17 版权清库前全历史 bundle、个人记忆摘要等，318MB
+# 二进制且内含已清库语料，绝不入库、绝不随开源分发；仅本地保存。
+/.archive/
+
+# specs/ 下法证/审计脚本的原始运行输出（*_out.txt）：结论已固化在对应的
+# *_report.md 与冻结 prereg 报告中，原始 stdout/stderr 不入库（2026-10-06
+# 沿 reliability_spotcheck_2026-10-04 目录既有实践立规）。
+specs/**/*_out.txt
+
+# 本地全量回归跑批产物（仓库根，2026-10-17 立规）：full_* / p1full_* /
+# p1half* 系列日志、PID 文件、tag 标记与 _run_*.ps1 半量/全量启动脚本是
+# 本地工作区的一次性产物，永不入库、绝不随开源分发（跑批证据如需留档，
+# 归档结论进 specs/ 的 freeze 报告而非原始日志）。
+/full_*
+/p1full_*
+/p1half*
+/_full_*
+/.full_regression_output*
+/_run_*.ps1
+
+# 语料隔离区（2026-10-18 ann4 移出 tests/datasets 的在途文件，含
+# restore_map.txt 还原账本）：本地操作缓冲区，走 git status 噪音
+# 零容忍；还原或定论后整目录处置（2026-10-26 卫生批立规）。
+/_quarantine/
+
+
+# Controlled provenance records (corpus_privacy_prereg_v1 R2) - out-of-repo, never committed
+tests/datasets/.provenance/
